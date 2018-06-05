@@ -1,25 +1,41 @@
 /* ============================================================================
- * The MIT License (MIT)
+ *   COPYRIGHT © 2015
  *
- * Copyright (c) 2016 Toshiba Corp.
+ *   Toshiba America Electronic Components
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
+ *   ALL RIGHTS RESERVED.
+ *   UNPUBLISHED – PROTECTED UNDER COPYRIGHT LAWS.  USE OF A COPYRIGHT NOTICE
+ *   IS PRECAUTIONARY ONLY AND DOES NOT IMPLY PUBLICATION OR DISCLOSURE.
  *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
+ *   THIS SOFTWARE CONTAINS CONFIDENTIAL INFORMATION AND TRADE SECRETS OF
+ *   TOSHIBA. USE, DISCLOSURE, OR REPRODUCTION IS PROHIBITED WITHOUT THE
+ *   PRIOR EXPRESS WRITTEN PERMISSION OF TOSHIBA.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
+ *   PROJECT:   NEUTRINO
+ *
+ *   VERSION:   Revision: 2.1
+ *
+ *   RELEASE:   Preliminary & Confidential
+ *   @date      Feb. 5, 2016
+ *
+ *   EXAMPLE PROGRAMS ARE PROVIDED AS-IS WITH NO WARRANTY OF ANY KIND, 
+ *   EITHER EXPRESS OR IMPLIED.
+ *
+ *   TOSHIBA ASSUMES NO LIABILITY FOR CUSTOMERS' PRODUCT DESIGN OR APPLICATIONS.
+ *   
+ *   THIS SOFTWARE IS PROVIDED AS-IS AND HAS NOT BEEN FULLY TESTED.  IT IS
+ *   INTENDED FOR REFERENCE USE ONLY.
+ *   
+ *   TOSHIBA DISCLAIMS ALL EXPRESS AND IMPLIED WARRANTIES AND ALL LIABILITY OR
+ *   ANY DAMAGES ASSOCIATED WITH YOUR USE OF THIS SOFTWARE.
+ *
+ *   Revision History:
+ * 		- 20150920: V0.1-20150920 Initial  development
+ * 		- 20150925: V1.0-20150925 Initial release to customer with OS based fw.h
+ *    - 20160202: V2.0-20160202 Use OSLess fw.h. Released to customer
+ *    - 20160205: V2.1-20160205 Write the FW version and file name infomation at flash: 
+                  0x10000220 and 0x10000240 if fw.h file provides such infomation
+ * 
  * ========================================================================= */
 
  
