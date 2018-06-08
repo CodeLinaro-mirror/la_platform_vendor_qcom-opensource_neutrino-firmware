@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# This script is compatible with Python 3.5.1
 import binascii
 
 def bin_string_to_bin_value(input):
@@ -34,9 +35,9 @@ def padded_hex(i, l):
             None)
 
 fb = open('hsic_fw.bin', 'rb')
-fh = open('hsic_fw.h', 'w')
+fh = open('fw.h', 'w')
 
-fh.write('/* hsic_fw.h */\n')
+fh.write('/* fw.h */\n')
 fh.write('/* =============================================================================\n')
 fh.write(' *   COPYRIGHT @2015                                                            \n')
 fh.write(' *                                                                              \n')
@@ -74,7 +75,7 @@ fh.write('\n')
 fh.write('#define HAVE_FW_VERSION\n') 
 fh.write('#ifdef  HAVE_FW_VERSION\n') 
 fh.write('unsigned char fw_ver[] = "V01_00020160412";\n')
-fh.write('unsigned char fw_name[] = "hsic_fw.h";\n')
+fh.write('unsigned char fw_name[] = "fw.h";\n')
 fh.write('#endif\n')
 
 fh.write('\n') 
