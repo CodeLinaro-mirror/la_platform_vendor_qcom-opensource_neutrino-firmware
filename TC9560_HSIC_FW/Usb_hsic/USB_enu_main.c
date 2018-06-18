@@ -49,6 +49,8 @@ int main()
 	static int rc = 0;	
 	struct lm_device dev;	
 	
+	REG_WR((volatile uint32_t *)0x7f000,0xDEADBEEF);
+
 	/*Neutrino Clock and reset control*/
 	REG_WR((volatile uint32_t *)NCLKCTRL,0x00006199);	
 	REG_WR((volatile uint32_t *)NRSTCTRL,0x00003FFC);	//reset all peripherals
@@ -120,6 +122,11 @@ int main()
 	
 	while(1)
 	{
+		uint32_t regval = 0;
+
+		regval = REG_RD((volatile uint32_t *)0x7f000);
+		REG_WR((volatile uint32_t *)0x7f000,++regval);
+
 		#if DBG_EMAC_RX
 			for(int i=0;i<4;i++)
 			{
