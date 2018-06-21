@@ -31,25 +31,33 @@
 
 #define NTN_M3_MASK_INT_IN_MSIGEN 	
 
-
+extern void NTN_PCIe_ISR_Handler(int num);
 
 void NTN_MSIGEN_ISR_Handler(int num)
 {  
 #ifdef NTN_M3_MASK_INT_IN_MSIGEN
 	unsigned int mask_val;
 #endif
-	
+	volatile unsigned int ipa_en = 0;
+
+	ipa_en =  *(unsigned int *)(NTN_M3_DBG_CNT_START + NTN_M3_DBG_RSVD_OFST);
+	ipa_en = ipa_en & NTN_FW_IPA_EN_MASK;
+
 #ifdef NTN_M3_MASK_INT_IN_MSIGEN
-	mask_val   = hw_reg_read32(NTN_INTC_REG_BASE, INTMCUMASK1_OFFS);	
+	mask_val   = hw_reg_read32(NTN_INTC_REG_BASE, INTMCUMASK1_OFFS);
 	/* ****************************************************** *
 	 * MAC:   	bit 08 - 10                                   *
 	 * DMA:     bit 11 - 21                                   *
 	 * TDM:     bit 22 - 28                                   *
 	 * ****************************************************** */
-	mask_val |= 0x1FFFFF00;             
+	if(ipa_en)
+		mask_val |= 0x1FFEDF00;
+	else
+		mask_val |= 0x1FFFFF00;
+
 	hw_reg_write32(NTN_INTC_REG_BASE, INTMCUMASK1_OFFS, mask_val);
-	
-	mask_val   = hw_reg_read32(NTN_INTC_REG_BASE, INTMCUMASK2_OFFS);	
+
+	mask_val   = hw_reg_read32(NTN_INTC_REG_BASE, INTMCUMASK2_OFFS);
 	/* ****************************************************** *
 	 * CAN0:   	bit 07 - 08                                   *
 	 * CAN1:    bit 13 - 14                                   *
@@ -104,7 +112,22 @@ void EMACTXDMA1_IRQHandler (void)
 
 void EMACTXDMA2_IRQHandler (void)
 {
-	NTN_MSIGEN_ISR_Handler(INT_SRC_NBR_EMACTXDMA2);
+	volatile unsigned int ipa_en = 0;
+
+	ipa_en =  *(unsigned int *)(NTN_M3_DBG_CNT_START + NTN_M3_DBG_RSVD_OFST);
+	ipa_en = ipa_en & NTN_FW_IPA_EN_MASK;
+
+	if (ipa_en) {
+		static unsigned long int count = 0;
+		volatile unsigned int *addr = (volatile unsigned int *)(PCIE_REGION + IPA_TX_DOORBELL);
+		++count;
+
+		/* Mask all TX Interrupts */
+		hw_reg_write32(NTN_REG_BASE, NTN_DMA_TXCHINTMASK02_REG_OFFS, 0x00);
+		*addr = count;
+	} else
+		NTN_MSIGEN_ISR_Handler(INT_SRC_NBR_EMACTXDMA2);
+
 	*(unsigned int *)(NTN_M3_DBG_CNT_START +  2 * 4) += 1;
 }
 
@@ -125,7 +148,22 @@ void EMACTXDMA4_IRQHandler (void)
  * ****************************************************************************** */
 void EMACRXDMA0_IRQHandler (void)
 {
-	NTN_MSIGEN_ISR_Handler(INT_SRC_NBR_EMACRXDMA0);
+	volatile unsigned int ipa_en = 0;
+
+	ipa_en =  *(unsigned int *)(NTN_M3_DBG_CNT_START + NTN_M3_DBG_RSVD_OFST);
+	ipa_en = ipa_en & NTN_FW_IPA_EN_MASK;
+
+	if (ipa_en) {
+		static unsigned long int count = 0;
+		volatile unsigned int *addr = (volatile unsigned int *)(PCIE_REGION + IPA_RX_DOORBELL);
+		++count;
+
+		/* Mask all RX Interrupts */
+		hw_reg_write32(NTN_REG_BASE, NTN_DMA_RXCHINTMASK00_REG_OFFS, 0x00);
+		*addr = count;
+	} else
+		NTN_MSIGEN_ISR_Handler(INT_SRC_NBR_EMACRXDMA0);
+
 	*(unsigned int *)(NTN_M3_DBG_CNT_START +  6 * 4) += 1;
 }
 
@@ -238,4 +276,28 @@ void WDT_IRQHandler (void)
 	*(unsigned int *)(NTN_M3_DBG_CNT_START + 17 * 4) += 1;
 	data = hw_reg_read32(NTN_INTC_REG_BASE, INTINTWDCTL_OFFS);
 	hw_reg_write32(NTN_INTC_REG_BASE, INTINTWDCTL_OFFS, (data | (WDCTL_WDRestart_MASK)));
+}
+
+/* ****************************************************************************** *
+ *                PCIE                                                            *
+ * ****************************************************************************** */
+
+void PCIEC0_IRQHandler (void)
+{
+	NTN_PCIe_ISR_Handler(INT_SRC_NBR_PCIEC0);
+}
+
+void PCIEC1_IRQHandler (void)
+{
+	NTN_PCIe_ISR_Handler(INT_SRC_NBR_PCIEC1);
+}
+
+void PCIEC2_IRQHandler (void)
+{
+	NTN_PCIe_ISR_Handler(INT_SRC_NBR_PCIEC2);
+}
+
+void PCIE_L12_IRQHandler (void)
+{
+	NTN_PCIe_ISR_Handler(INT_SRC_NBR_PCIE_L12);
 }
