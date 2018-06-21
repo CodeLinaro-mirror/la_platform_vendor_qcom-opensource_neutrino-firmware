@@ -136,18 +136,39 @@ int  main (void)
 	unsigned int data, data2;
 	int host_up = 0, pcie_reset = -1;
 #endif
-	
+	unsigned int fw_ver_cap = 0;
+
 	i = 1000;   // work around for flash boot
 	while (i)
 	{
 		i--;
 		*(volatile unsigned int *)0xffc0 = 0;
 	}
-	
+
 	for (i=0; i < NTN_M3_DBG_CNT_SIZE/4; i++) {
 		*(unsigned int *)(NTN_M3_DBG_CNT_START + i*4) = 0;  // clear the count
 	}
-	
+	/*
+		*  b7          b2               b1                     b0
+		* -------------------------------------------------------
+		* | Reserved    | IPA cap or not  | IPA offload en/dis  |  Byte 0
+		* -------------------------------------------------------
+	  *
+	  *
+		*  b7                      b4 b3                        b0
+		* --------------------------------------------------------
+		* |    FW Ver Maj Num       |      FW Ver Minor Num      |   Byte 1
+		* --------------------------------------------------------
+	*/
+
+	fw_ver_cap |= (NTN_FW_MAJ_VER << 12);
+	fw_ver_cap |= (NTN_FW_MIN_VER << 8);
+#ifdef NEUTRINO_IPA
+	fw_ver_cap |= (0x1 << 1);
+#endif
+	*(unsigned int *)(NTN_M3_DBG_CNT_START + 4*14) = fw_ver_cap;
+
+
 	SysInit();
 				
 #if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )	
@@ -275,8 +296,14 @@ int  main (void)
 		/*Enable WatchDog Timer Interrupt */
 		NVIC_EnableIRQ( (IRQn_Type)INT_SRC_NBR_WDT );
 
-		while ( 1 ) 
-		{  
+		/* Enable PCIE interrupts */
+		for ( i = INT_SRC_NBR_PCIEC0; i <= INT_SRC_NBR_PCIE_L12; i++ )
+		{
+			NVIC_EnableIRQ( (IRQn_Type)i );
+		}
+
+		while ( 1 )
+		{
 			delay(10);	   // about 10ms
 		}
 #endif
