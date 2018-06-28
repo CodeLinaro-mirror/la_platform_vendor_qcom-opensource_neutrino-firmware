@@ -129,25 +129,11 @@ void SysInit(void)
 * Return(s)   : none.
 *********************************************************************************************************
 */
-int  main (void)
+void Enable_all_interrupts()
 {
 	int i = 0;
-#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )	
-	unsigned int data, data2;
-	int host_up = 0, pcie_reset = -1;
-#endif
-	unsigned int fw_ver_cap = 0;
 
-	i = 1000;   // work around for flash boot
-	while (i)
-	{
-		i--;
-		*(volatile unsigned int *)0xffc0 = 0;
-	}
 
-	for (i=0; i < NTN_M3_DBG_CNT_SIZE/4; i++) {
-		*(unsigned int *)(NTN_M3_DBG_CNT_START + i*4) = 0;  // clear the count
-	}
 	/*
 		*  b7          b2               b1                     b0
 		* -------------------------------------------------------
@@ -161,35 +147,166 @@ int  main (void)
 		* --------------------------------------------------------
 	*/
 
+
+
+
+	// as efuse data is not available yet.......
+
+	/* Stop the HW sequence */
+
+
+
+
+				/* enable EMAC/DMA interrupts */
+
+				/* enable TDM interrupts */
+
+				/* enable CAN interrupts */
+
+				/* Enable WatchDog Timer Interrupt */
+
+				/* Enable PCIE interrupts */
+
+				/* Disable EMAC/DMA interrupts */
+				/* Disable TDM interrupts */
+
+				/* Disable CAN interrupts */
+
+				/* Disable WatchDog Timer Interrupt */
+
+				/* Disable PCIE interrupts */
+
+
+		/* enable EMAC/DMA interrupts */
+		for (i = INT_SRC_NBR_MAC_LPI_EXIT; i <= INT_SRC_NBR_EMACRXDMA5; i++ )
+		{
+			#if (NTN_DISABLE_MAC_EVENTS_INT == DEF_DISABLED)
+			if ( i != INT_SRC_NBR_MAC_EVENTS )
+			#endif
+			{
+				NVIC_EnableIRQ( (IRQn_Type)i );
+			}
+		}
+
+		/* enable TDM interrupts */
+		for (i = INT_SRC_NBR_TDM0_IN_OV; i <= INT_SRC_NBR_TDM_OUT_ERR; i++ )
+		{
+			NVIC_EnableIRQ( (IRQn_Type)i );
+		}
+
+		/* enable CAN interrupts */
+		for ( i = INT_SRC_NBR_CAN0_LINE0; i <= INT_SRC_NBR_CAN0_LINE1; i++ )
+		{
+			NVIC_EnableIRQ( (IRQn_Type)i );
+		}
+		for ( i = INT_SRC_NBR_CAN1_LINE0; i <= INT_SRC_NBR_CAN1_LINE1; i++ )
+		{
+			NVIC_EnableIRQ( (IRQn_Type)i );
+		}
+
+		/*Enable WatchDog Timer Interrupt */
+		NVIC_EnableIRQ( (IRQn_Type)INT_SRC_NBR_WDT );
+
+		/* Enable PCIE interrupts */
+		for ( i = INT_SRC_NBR_PCIEC0; i <= INT_SRC_NBR_PCIE_L12; i++ )
+		{
+			NVIC_EnableIRQ( (IRQn_Type)i );
+		}
+}
+
+void Disable_all_interrupts()
+{
+	int i = 0;
+	for (i = INT_SRC_NBR_MAC_LPI_EXIT; i <= INT_SRC_NBR_EMACRXDMA5; i++ )
+	{
+		NVIC_DisableIRQ( (IRQn_Type)i );
+	}
+	for (i = INT_SRC_NBR_TDM0_IN_OV; i <= INT_SRC_NBR_TDM_OUT_ERR; i++ )
+	{
+		NVIC_DisableIRQ( (IRQn_Type)i );
+	}
+	for ( i = INT_SRC_NBR_CAN0_LINE0; i <= INT_SRC_NBR_CAN0_LINE1; i++ )
+	{
+		NVIC_DisableIRQ( (IRQn_Type)i );
+	}
+	for ( i = INT_SRC_NBR_CAN1_LINE0; i <= INT_SRC_NBR_CAN1_LINE1; i++ )
+	{
+		NVIC_DisableIRQ( (IRQn_Type)i );
+	}
+	NVIC_DisableIRQ( (IRQn_Type)INT_SRC_NBR_WDT );
+	for ( i = INT_SRC_NBR_PCIEC0; i <= INT_SRC_NBR_PCIE_L12; i++ )
+	{
+		NVIC_DisableIRQ( (IRQn_Type)i );
+	}
+}
+void Copy_ip_params_to_SRAM()
+{
+	int i = 0;
+	unsigned int rdata[128];
+	unsigned char ip_arr[96];
+	unsigned int page;
+	unsigned int addr = 0x0;
+	NTN_SPI_fast_read(0x00000200 , rdata);
+	page = ((rdata[1] + 255)/(256*8));
+	page+=1;
+	addr = (0x100*page) + 0x400;
+	addr = (addr + 4096) - (addr % 4096);
+	NTN_SPI_fast_read(addr, (unsigned int*)&ip_arr);
+	for (i=0; i < NTN_M3_IP_PARAMS_SIZE; i++) {
+		*(unsigned char *)(NTN_M3_IP_PARAMS_START + i) = ip_arr[i];
+	}
+}
+int  main (void)
+{
+	int i = 0;
+#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
+	unsigned int data, data2;
+	int host_up = 1, pcie_reset = 0;
+#endif
+	unsigned int fw_ver_cap = 0;
+	i = 1000;   // work around for flash boot
+	while (i)
+	{
+		i--;
+		*(volatile unsigned int *)0xffc0 = 0;
+	}
+	Copy_ip_params_to_SRAM();
+	for (i=0; i < NTN_M3_DBG_CNT_SIZE/4; i++) {
+		*(unsigned int *)(NTN_M3_DBG_CNT_START + i*4) = 0;  // clear the count
+	}
 	fw_ver_cap |= (NTN_FW_MAJ_VER << 12);
 	fw_ver_cap |= (NTN_FW_MIN_VER << 8);
 #ifdef NEUTRINO_IPA
 	fw_ver_cap |= (0x1 << 1);
 #endif
 	*(unsigned int *)(NTN_M3_DBG_CNT_START + 4*14) = fw_ver_cap;
-
-
 	SysInit();
-				
-#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )	
-	// as efuse data is not available yet.......
-	data = hw_reg_read32 (NTN_PCIE_REG_BASE, 0xC000);  
+#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
+	data = hw_reg_read32 (NTN_PCIE_REG_BASE, 0xC000);
 	data |= (1 << 0);
-	hw_reg_write32(NTN_PCIE_REG_BASE, 0xC000, data); 
-
-	/* Stop the HW sequence */
+	hw_reg_write32(NTN_PCIE_REG_BASE, 0xC000, data);
 	hw_reg_write32(0x40000000, 0x18, 1);   // stop HW seq
 	hw_reg_write32(NTN_PCIE_REG_BASE, 0x6000, 0x00000000);
 #endif
-	
 	uart_initialize();
 	NTN_Ser_Printf("\r\nWelcome to Cotex M3 Firmware World!\r\n");
-	
-	
-#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )		
-	while ( 1 ) {   	
-		data = hw_reg_read32 (0x40001200, 0x0000);   // Read GPIO
-		if (data & (1 << 10)) {                      // GPIO 10 is high
+#if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
+  data2 = hw_reg_read32 (0x40000000, 0x1008);
+	data2 &= ~(1 << 9);
+	hw_reg_write32(0x40000000, 0x1008, data2); // pcie reset
+	NTN_Ser_Printf("PCIe is out of reset.\r\n");
+	NTN_POR_init_pcie();
+	NTN_Ser_Printf("POR Software Sequence is done, Host PCIe is up!\r\n\r\n");
+	Enable_all_interrupts();
+	while(1) {
+		data = hw_reg_read32 (0x40001200, 0x0000);   // Read GPIO 01
+		if (data & (1 << 1)) {                      // GPIO 01 is high
+			break;
+		}
+	}
+	while ( 1 ) {
+		data = hw_reg_read32 (0x40001200, 0x0000);   // Read GPIO 01
+		if (data & (1 << 1)) {                      // GPIO 01 is high
 			if (pcie_reset != 0) {                     // bring PCIe out of reset if it in reset
 				pcie_reset = 0;
 				data2 = hw_reg_read32 (0x40000000, 0x1008);
@@ -201,33 +318,8 @@ int  main (void)
 				host_up = 1;
 				NTN_POR_init_pcie();
 				NTN_Ser_Printf("POR Software Sequence is done, Host PCIe is up!\r\n\r\n");
-				
-				/* enable EMAC/DMA interrupts */
-				for (i = INT_SRC_NBR_MAC_LPI_EXIT; i <= INT_SRC_NBR_EMACRXDMA5; i++ )
-				{
-					#if (NTN_DISABLE_MAC_EVENTS_INT == DEF_DISABLED)
-					if ( i != INT_SRC_NBR_MAC_EVENTS ) 
-					#endif
-					{ 
-						NVIC_EnableIRQ( (IRQn_Type)i );
-					}
-				}	
-				
-				/* enable TDM interrupts */
-				for (i = INT_SRC_NBR_TDM0_IN_OV; i <= INT_SRC_NBR_TDM_OUT_ERR; i++ )
-				{
-					NVIC_EnableIRQ( (IRQn_Type)i );
-				}	
-				
-				/* enable CAN interrupts */
-				for ( i = INT_SRC_NBR_CAN0_LINE0; i <= INT_SRC_NBR_CAN0_LINE1; i++ )
-				{
-					NVIC_EnableIRQ( (IRQn_Type)i );
-				}	
-				for ( i = INT_SRC_NBR_CAN1_LINE0; i <= INT_SRC_NBR_CAN1_LINE1; i++ )
-				{
-					NVIC_EnableIRQ( (IRQn_Type)i );
-				}	
+				Enable_all_interrupts();
+				NTN_Ser_Printf("Enabled all interrupts!\r\n\r\n");
 			}
 		}
 		else {                                     // GPIO 10 is low
@@ -235,79 +327,23 @@ int  main (void)
 				pcie_reset = 1;
 				data2 = hw_reg_read32 (0x40000000, 0x1008);
 				data2 |= (1 << 9);
-				hw_reg_write32(0x40000000, 0x1008, data2); // pcie reset
-				
-				/* Disable EMAC/DMA interrupts */
-				for (i = INT_SRC_NBR_MAC_LPI_EXIT; i <= INT_SRC_NBR_EMACRXDMA5; i++ )
-				{
-					NVIC_DisableIRQ( (IRQn_Type)i );
-				}
-				/* Disable TDM interrupts */
-				for (i = INT_SRC_NBR_TDM0_IN_OV; i <= INT_SRC_NBR_TDM_OUT_ERR; i++ )
-				{
-					NVIC_DisableIRQ( (IRQn_Type)i );
-				}	
-				
-				/* Disable CAN interrupts */
-				for ( i = INT_SRC_NBR_CAN0_LINE0; i <= INT_SRC_NBR_CAN0_LINE1; i++ )
-				{
-					NVIC_DisableIRQ( (IRQn_Type)i );
-				}	
-				for ( i = INT_SRC_NBR_CAN1_LINE0; i <= INT_SRC_NBR_CAN1_LINE1; i++ )
-				{
-					NVIC_DisableIRQ( (IRQn_Type)i );
-				}	
-				
+				hw_reg_write32(0x40000000, 0x1008, data2); // pcie in reset
 				NTN_Ser_Printf("PCIe is in reset.\r\n");
+				Disable_all_interrupts();
+				NTN_Ser_Printf("Disabled all interrupts!\r\n\r\n");
 			}
-			host_up = 0;	
+			host_up = 0;
 		}
-		
 		delay(5);	   // about 5ms
 	}
 #else
-		/* enable EMAC/DMA interrupts */
-		for (i = INT_SRC_NBR_MAC_LPI_EXIT; i <= INT_SRC_NBR_EMACRXDMA5; i++ )
-		{
-			#if (NTN_DISABLE_MAC_EVENTS_INT == DEF_DISABLED)
-			if ( i != INT_SRC_NBR_MAC_EVENTS ) 
-			#endif
-			{ 
-				NVIC_EnableIRQ( (IRQn_Type)i );
-			}
-		}	
-		
-		/* enable TDM interrupts */
-		for (i = INT_SRC_NBR_TDM0_IN_OV; i <= INT_SRC_NBR_TDM_OUT_ERR; i++ )
-		{
-			NVIC_EnableIRQ( (IRQn_Type)i );
-		}	
-		
-		/* enable CAN interrupts */
-		for ( i = INT_SRC_NBR_CAN0_LINE0; i <= INT_SRC_NBR_CAN0_LINE1; i++ )
-		{
-			NVIC_EnableIRQ( (IRQn_Type)i );
-		}	
-		for ( i = INT_SRC_NBR_CAN1_LINE0; i <= INT_SRC_NBR_CAN1_LINE1; i++ )
-		{
-			NVIC_EnableIRQ( (IRQn_Type)i );
-		}	
-		
-		/*Enable WatchDog Timer Interrupt */
-		NVIC_EnableIRQ( (IRQn_Type)INT_SRC_NBR_WDT );
-
-		/* Enable PCIE interrupts */
-		for ( i = INT_SRC_NBR_PCIEC0; i <= INT_SRC_NBR_PCIE_L12; i++ )
-		{
-			NVIC_EnableIRQ( (IRQn_Type)i );
-		}
-
+	Enable_all_interrupts();
 		while ( 1 )
 		{
 			delay(10);	   // about 10ms
 		}
 #endif
-		
+
 }
 
 

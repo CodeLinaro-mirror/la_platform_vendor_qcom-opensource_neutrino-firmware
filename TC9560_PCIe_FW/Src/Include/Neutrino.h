@@ -29,7 +29,7 @@
  *      25-Oct-2015 : Initial 
  */
 #define NTN_FW_MAJ_VER 0x1
-#define NTN_FW_MIN_VER 0x1
+#define NTN_FW_MIN_VER 0x3
 
 #define  NTN_M3_DBG_CNT_START           		0x0000C800  // Debugging count SRAM area start address
 #define  NTN_M3_DBG_CNT_SIZE            		(18*4)      // Debugging count SRAM area size
@@ -46,6 +46,8 @@
  * NTN_M3_DBG_CNT_START + 4*15:  M3_MS_Ticks (64 bits)
  * NTN_M3_DBG_CNT_START + 4*17:  INTC WDT Expiry Count
  */
+#define NTN_M3_IP_PARAMS_START                0x0000C900 //Store IP parameters like MAC address, ip address and link speed
+#define NTN_M3_IP_PARAMS_SIZE                 128  //size 128 bytes
 
 #define NTN_M3_DBG_RSVD_OFST		(4*14)
 #define NTN_FW_IPA_EN_MASK     0x1
