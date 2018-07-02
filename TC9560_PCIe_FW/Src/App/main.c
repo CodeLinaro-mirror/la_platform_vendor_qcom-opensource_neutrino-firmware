@@ -42,6 +42,8 @@
 #define  CPU_REG_NVIC_ST_CAL        	(*((int *)(0xE000E01C)))             /* SysTick Calibration Value Reg.       */
 #define  CPU_REG_NVIC_SHPRI3        	(*((int *)(0xE000ED20)))             /* System Handlers 12 to 15 Prio.       */
 #define  CPU_REG_NVIC_VTOR           	(*((int *)(0xE000ED08)))             /* Vect Tbl Offset Reg.                 */
+#define NTN_NMODESTS_HOST_BOOT_MASK      (0x1<<6)
+#define NTN_NMODESTS_SECURE_BOOT_MASK    (0x1)
 
 volatile unsigned long long m3Ticks = 0;
 
@@ -243,7 +245,7 @@ void Copy_ip_params_to_SRAM()
 {
 	int i = 0;
 	unsigned int rdata[128];
-	unsigned char ip_arr[96];
+	unsigned char ip_arr[NTN_M3_IP_PARAMS_SIZE];
 	unsigned int page;
 	unsigned int addr = 0x0;
 	NTN_SPI_fast_read(0x00000200 , rdata);
@@ -256,14 +258,24 @@ void Copy_ip_params_to_SRAM()
 		*(unsigned char *)(NTN_M3_IP_PARAMS_START + i) = ip_arr[i];
 	}
 }
+static int ntn_boot_host_initiated()
+{
+	unsigned int rd_val;
+	rd_val = hw_reg_read32 (NTN_REG_BASE, NTN_BOOT_MODE_STS_OFFSET);
+	return !(rd_val & NTN_NMODESTS_SECURE_BOOT_MASK) &&
+          (rd_val & NTN_NMODESTS_HOST_BOOT_MASK);
+}
 int  main (void)
 {
 	int i = 0;
 #if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
-	unsigned int data, data2;
+	unsigned int data, data2, data3;
 	int host_up = 1, pcie_reset = 0;
 #endif
 	unsigned int fw_ver_cap = 0;
+	for (i=0; i < NTN_M3_DBG_CNT_SIZE/4; i++) {
+		*(unsigned int *)(NTN_M3_DBG_CNT_START + i*4) = 0;  // clear the count
+	}
 	i = 1000;   // work around for flash boot
 	while (i)
 	{
@@ -271,9 +283,20 @@ int  main (void)
 		*(volatile unsigned int *)0xffc0 = 0;
 	}
 	Copy_ip_params_to_SRAM();
-	for (i=0; i < NTN_M3_DBG_CNT_SIZE/4; i++) {
-		*(unsigned int *)(NTN_M3_DBG_CNT_START + i*4) = 0;  // clear the count
-	}
+
+	/*
+		*  b7          b2               b1                     b0
+		* -------------------------------------------------------
+		* | Reserved    | IPA cap or not  | IPA offload en/dis  |  Byte 0
+		* -------------------------------------------------------
+	  *
+	  *
+		*  b7                      b4 b3                        b0
+		* --------------------------------------------------------
+		* |    FW Ver Maj Num       |      FW Ver Minor Num      |   Byte 1
+		* --------------------------------------------------------
+	*/
+
 	fw_ver_cap |= (NTN_FW_MAJ_VER << 12);
 	fw_ver_cap |= (NTN_FW_MIN_VER << 8);
 #ifdef NEUTRINO_IPA
@@ -281,6 +304,7 @@ int  main (void)
 #endif
 	*(unsigned int *)(NTN_M3_DBG_CNT_START + 4*14) = fw_ver_cap;
 	SysInit();
+	if(!ntn_boot_host_initiated()) {
 #if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
 	data = hw_reg_read32 (NTN_PCIE_REG_BASE, 0xC000);
 	data |= (1 << 0);
@@ -288,27 +312,37 @@ int  main (void)
 	hw_reg_write32(0x40000000, 0x18, 1);   // stop HW seq
 	hw_reg_write32(NTN_PCIE_REG_BASE, 0x6000, 0x00000000);
 #endif
+	}
 	uart_initialize();
 	NTN_Ser_Printf("\r\nWelcome to Cotex M3 Firmware World!\r\n");
 #if ( NTN_M3POR_4PCIE_ENABLE == DEF_ENABLED )
+	if(!ntn_boot_host_initiated()) {
   data2 = hw_reg_read32 (0x40000000, 0x1008);
 	data2 &= ~(1 << 9);
 	hw_reg_write32(0x40000000, 0x1008, data2); // pcie reset
 	NTN_Ser_Printf("PCIe is out of reset.\r\n");
 	NTN_POR_init_pcie();
 	NTN_Ser_Printf("POR Software Sequence is done, Host PCIe is up!\r\n\r\n");
+	}
 	Enable_all_interrupts();
+	//enable boot_complete flag
+	*(unsigned int *)(NTN_M3_DBG_CNT_START + 4*18) = NTN_BOOT_COMPLETE;
 	while(1) {
 		data = hw_reg_read32 (0x40001200, 0x0000);   // Read GPIO 01
 		if (data & (1 << 1)) {                      // GPIO 01 is high
 			break;
 		}
+		delay(5);
 	}
 	while ( 1 ) {
 		data = hw_reg_read32 (0x40001200, 0x0000);   // Read GPIO 01
 		if (data & (1 << 1)) {                      // GPIO 01 is high
 			if (pcie_reset != 0) {                     // bring PCIe out of reset if it in reset
 				pcie_reset = 0;
+				//read clk gating control register and enable pcie clock
+				data3 = hw_reg_read32 (NTN_REG_BASE, 0x1004);
+				data3 |= (1 << 9);
+				hw_reg_write32(0x40000000, 0x1004, data3); //enable pcie clk
 				data2 = hw_reg_read32 (0x40000000, 0x1008);
 				data2 &= ~(1 << 9);
 				hw_reg_write32(0x40000000, 0x1008, data2); // pcie reset
@@ -328,6 +362,10 @@ int  main (void)
 				data2 = hw_reg_read32 (0x40000000, 0x1008);
 				data2 |= (1 << 9);
 				hw_reg_write32(0x40000000, 0x1008, data2); // pcie in reset
+				//read clk gating control register and disable pcie clock
+				data3 = hw_reg_read32 (NTN_REG_BASE, 0x1004);
+				data3 &= ~(1 << 9);
+				hw_reg_write32(0x40000000, 0x1004, data3); //disable pcie clk
 				NTN_Ser_Printf("PCIe is in reset.\r\n");
 				Disable_all_interrupts();
 				NTN_Ser_Printf("Disabled all interrupts!\r\n\r\n");
