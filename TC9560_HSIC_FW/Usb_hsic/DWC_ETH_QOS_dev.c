@@ -3984,6 +3984,28 @@ int configure_mtl_queue(unsigned int qInx)
 	p_rx_fifo = calculate_per_queue_fifo(hw_rx_fifo_size, 4); // total RX Queues are 4
 	p_tx_fifo = calculate_per_queue_fifo(hw_tx_fifo_size, 3); // total TX Queues are 3
 
+	#if 1
+	switch(qInx)
+	{
+		case 0:
+			p_rx_fifo = 29;
+			p_tx_fifo = 0x9;
+			break;
+		case 1:
+			p_rx_fifo = 1;
+			p_tx_fifo = 0xA;
+			break;
+		case 2:
+			p_rx_fifo = 1;
+			p_tx_fifo = 0xA;
+			break;
+		case 3:
+			p_rx_fifo = 29;
+			break;
+		default:
+			break;
+	}
+	#endif
 	/* Transmit/Receive queue fifo size programmed */
 	MTL_QROMR_RQS_UdfWr(qInx, p_rx_fifo);
 	MTL_QTOMR_TQS_UdfWr(qInx, p_tx_fifo);
@@ -4005,22 +4027,23 @@ int configure_mtl_queue(unsigned int qInx)
 			 *
 			 * Set Threshold for Deactivating Flow Contol for space of
 			 * min 1 frame (frame size 1500bytes) in receive fifo */
-			if (p_rx_fifo == eDWC_ETH_QOS_4k) {
+
+			if (p_rx_fifo <= (eDWC_ETH_QOS_4k + eDWC_ETH_QOS_8k)/2) {
 				/* This violates the above formula because of FIFO size limit
 				 * therefore overflow may occur inspite of this
 				 * */
 				MTL_QROMR_RFD_UdfWr(qInx, 0x2);
 				MTL_QROMR_RFA_UdfWr(qInx, 0x1);
 			}
-			else if (p_rx_fifo == eDWC_ETH_QOS_8k) {
+			else if (p_rx_fifo <= (eDWC_ETH_QOS_8k + eDWC_ETH_QOS_16k)/2) {
 				MTL_QROMR_RFD_UdfWr(qInx, 0x4);
 				MTL_QROMR_RFA_UdfWr(qInx, 0x2);
 			}
-			else if (p_rx_fifo == eDWC_ETH_QOS_16k) {
+			else if (p_rx_fifo <= (eDWC_ETH_QOS_16k + eDWC_ETH_QOS_32k)/2) {
 				MTL_QROMR_RFD_UdfWr(qInx, 0x5);
 				MTL_QROMR_RFA_UdfWr(qInx, 0x2);
 			}
-			else if (p_rx_fifo == eDWC_ETH_QOS_32k) {
+			else {
 				MTL_QROMR_RFD_UdfWr(qInx, 0x7);
 				MTL_QROMR_RFA_UdfWr(qInx, 0x2);
 			}
@@ -4122,7 +4145,7 @@ int configure_mac()
 	/* Set Tx flow control parameters */
 	for (qInx = 0; qInx < DWC_ETH_QOS_TX_QUEUE_CNT; qInx++) {
 		/* set Pause Time */
-		MAC_QTFCR_PT_UdfWr(qInx, 0xffff);
+		MAC_QTFCR_PT_UdfWr(qInx, 0x192);
 		/* Assign priority for RX flow control */
 		/* Assign priority for TX flow control */
 		switch(qInx) {
