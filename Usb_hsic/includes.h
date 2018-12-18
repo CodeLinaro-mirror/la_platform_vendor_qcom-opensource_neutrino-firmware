@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,8 +27,8 @@
  *      18 July 2016 :  
  */
 
-#ifndef  INCLUDES_MODULES_PRESENT
-#define  INCLUDES_MODULES_PRESENT
+#ifndef  __INCLUDES_H__
+#define  __INCLUDES_H__
 
 #include  <stdio.h>
 #include  <string.h>
@@ -35,7 +36,6 @@
 #include  <stdlib.h>
 #include  <stdarg.h>
 #include  <math.h>
-
-#include  <ntn_common.h>
+#include  "tc9560_common.h"
 
 #endif

@@ -72,11 +72,13 @@
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopB1X>0</nStopB1X>
+            <nStopB2X>0</nStopB2X>
           </BeforeMake>
           <AfterMake>
             <RunUserProg1>1</RunUserProg1>
             <RunUserProg2>0</RunUserProg2>
-            <UserProg1Name>fromelf --bin ../USB_Enumeration.axf -o ./hsic_fw.bin</UserProg1Name>
+            <UserProg1Name>fromelf --bin ../USB_Enumeration.axf -o ./FW_OSLess_YYYYMMDD_V1.2.bin</UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
@@ -141,10 +143,10 @@
             <RestoreToolbox>1</RestoreToolbox>
             <RestoreTracepoints>1</RestoreTracepoints>
             <RestoreSysVw>1</RestoreSysVw>
-            <UsePdscDebugDescription>0</UsePdscDebugDescription>
+            <UsePdscDebugDescription>1</UsePdscDebugDescription>
           </Target>
           <RunDebugAfterBuild>0</RunDebugAfterBuild>
-          <TargetSelection>1</TargetSelection>
+          <TargetSelection>6</TargetSelection>
           <SimDlls>
             <CpuDll></CpuDll>
             <CpuDllArguments></CpuDllArguments>
@@ -157,8 +159,8 @@
             <CpuDllArguments></CpuDllArguments>
             <PeripheralDll></PeripheralDll>
             <PeripheralDllArguments></PeripheralDllArguments>
-            <InitializationFile>..\_startup\Boot.ini</InitializationFile>
-            <Driver>BIN\UL2CM3.DLL</Driver>
+            <InitializationFile></InitializationFile>
+            <Driver>Segger\JL2CM3.dll</Driver>
           </TargetDlls>
         </DebugOption>
         <Utilities>
@@ -406,9 +408,9 @@
           <GroupName>_startup</GroupName>
           <Files>
             <File>
-              <FileName>Neutrino_fw_start.s</FileName>
+              <FileName>tc9560_fw_start.s</FileName>
               <FileType>2</FileType>
-              <FilePath>..\_startup\Neutrino_fw_start.s</FilePath>
+              <FilePath>..\_startup\tc9560_fw_start.s</FilePath>
             </File>
           </Files>
         </Group>
@@ -511,11 +513,6 @@
               <FilePath>..\Usb_hsic\dwc_otg_pcd_linux.c</FilePath>
             </File>
             <File>
-              <FileName>neutrino_exception.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Usb_hsic\neutrino_exception.c</FilePath>
-            </File>
-            <File>
               <FileName>USB_enu_main.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Usb_hsic\USB_enu_main.c</FilePath>
@@ -531,9 +528,19 @@
               <FilePath>..\Usb_hsic\net_dev_neu.c</FilePath>
             </File>
             <File>
-              <FileName>ntn_uart.c</FileName>
+              <FileName>tc9560_exception.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Usb_hsic\ntn_uart.c</FilePath>
+              <FilePath>..\Usb_hsic\tc9560_exception.c</FilePath>
+            </File>
+            <File>
+              <FileName>tc9560_gpio.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Usb_hsic\tc9560_gpio.c</FilePath>
+            </File>
+            <File>
+              <FileName>tc9560_uart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Usb_hsic\tc9560_uart.c</FilePath>
             </File>
           </Files>
         </Group>
