@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -61,10 +62,10 @@
  * USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
  * DAMAGE.
  * ========================================================================= */
-#ifndef _DWC_OS_H_
-#define _DWC_OS_H_
+#ifndef __DWC_OS_H__
+#define __DWC_OS_H__
 
-#include <stdarg.h>
+#include "includes.h"
 #include "neu_os.h"
 #include "dwc_otg_dbg.h"
 
@@ -95,8 +96,6 @@ extern "C" {
 
 /** We define a boolean type for consistency.  Can be either YES or NO */
 
-typedef uint8_t dwc_bool_t;
-
 #define YES  1
 #define NO   0
 
@@ -106,10 +105,10 @@ typedef uint8_t dwc_bool_t;
 #define DWC_E_NO_DEVICE		1003
 #define DWC_E_NOT_SUPPORTED	1004
 #define DWC_E_TIMEOUT		1005
-#define DWC_E_BUSY		1006
-#define DWC_E_AGAIN		1007
+#define DWC_E_BUSY			1006
+#define DWC_E_AGAIN			1007
 #define DWC_E_RESTART		1008
-#define DWC_E_ABORT		1009
+#define DWC_E_ABORT			1009
 #define DWC_E_SHUTDOWN		1010
 #define DWC_E_NO_DATA		1011
 #define DWC_E_DISCONNECT	2000
@@ -119,10 +118,9 @@ typedef uint8_t dwc_bool_t;
 #define DWC_E_OVERFLOW		4003
 #define DWC_E_PROTOCOL		4004
 #define DWC_E_IN_PROGRESS	4005
-#define DWC_E_PIPE		4006
-#define DWC_E_IO		4007
+#define DWC_E_PIPE			4006
+#define DWC_E_IO			4007
 #define DWC_E_NO_SPACE		4008
-
 
 /** @name Tracing/Logging Functions
  *
@@ -140,10 +138,10 @@ typedef uint8_t dwc_bool_t;
  */
 
 /** Allocates a block of memory and zeroes its contents. */
-extern void *__DWC_ALLOC(void *mem_ctx, uint32_t size);
+extern void *__DWC_ALLOC(void const *mem_ctx, uint32_t size);
 
 /** Frees a previously allocated buffer. */
-extern void __DWC_FREE(void *mem_ctx, void *addr);
+extern void __DWC_FREE(void const *mem_ctx, void *addr);
 
 
 #define DWC_ALLOC(_size_) __DWC_ALLOC(NULL, _size_)
@@ -155,40 +153,36 @@ extern void __DWC_FREE(void *mem_ctx, void *addr);
 /** @name Memory and String Processing */
 
 /** memset() clone */
-extern void *DWC_MEMSET(void *dest, uint8_t byte, uint32_t size);
+extern void * DWC_MEMSET( void * dest, const uint8_t byte, const uint32_t size);
 #define dwc_memset DWC_MEMSET
 
 /** memcpy() clone */
-extern void *DWC_MEMCPY(void *dest, void const *src, uint32_t size);
+extern void * DWC_MEMCPY(void * dest, void const *src, uint32_t size);
 #define dwc_memcpy DWC_MEMCPY
 
 /** memmove() clone */
-extern void *DWC_MEMMOVE(void *dest, void *src, uint32_t size);
+extern void * DWC_MEMMOVE(void * const dest, const void * const src, const  uint32_t size);
 #define dwc_memmove DWC_MEMMOVE
 
 /** memcmp() clone */
-extern int DWC_MEMCMP(void *m1, void *m2, uint32_t size);
+extern int DWC_MEMCMP(const void * const m1, const void * const m2, const  uint32_t size);
 #define dwc_memcmp DWC_MEMCMP
 
 /** strcmp() clone */
-extern int DWC_STRCMP(void *s1, void *s2);
+extern int DWC_STRCMP(const void * const s1, const void * const s2);
 #define dwc_strcmp DWC_STRCMP
 
 /** strncmp() clone */
-extern int DWC_STRNCMP(void *s1, void *s2, uint32_t size);
+extern int DWC_STRNCMP(const void * const s1, const void * const s2, const uint32_t size);
 #define dwc_strncmp DWC_STRNCMP
 
 /** strlen() clone, for NULL terminated ASCII strings */
-extern int DWC_STRLEN(char const *str);
+extern uint32_t DWC_STRLEN(char_t const *str);
 #define dwc_strlen DWC_STRLEN
 
 /** strcpy() clone, for NULL terminated ASCII strings */
-extern char *DWC_STRCPY(char *to, const char *from);
+extern char_t * DWC_STRCPY(char_t * to, const char_t * from);
 #define dwc_strcpy DWC_STRCPY
-
-/** Type for the 'flags' argument to spinlock funtions */
-typedef unsigned long dwc_irqflags_t;
-
 
 /** Microsecond delay.
  *
@@ -196,6 +190,8 @@ typedef unsigned long dwc_irqflags_t;
  */
 extern void DWC_UDELAY(uint32_t usecs);
 #define dwc_udelay DWC_UDELAY
+
+extern void udelay(uint32_t usecs);
 
 /** Millisecond delay.
  *
@@ -212,14 +208,10 @@ extern void DWC_MDELAY(uint32_t msecs);
 extern void DWC_MSLEEP(uint32_t msecs);
 #define dwc_msleep DWC_MSLEEP
 
-
-typedef void (*cb_function)(void*);
 typedef struct cb_handler{
     cb_function handler;
     void* dev;
 }cb_handler_t;
-
-
 
 #ifdef __cplusplus
 }

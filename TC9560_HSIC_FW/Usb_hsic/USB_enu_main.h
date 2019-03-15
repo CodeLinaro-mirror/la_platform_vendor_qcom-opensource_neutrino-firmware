@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,23 +27,20 @@
  *      18 July 2016 :  
  */
  
-#ifndef _DWC_MAIN_H_
-#define _DWC_MAIN_H_
+#ifndef __USB_ENU_MAIN_H__
+#define __USB_ENU_MAIN_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-
 struct lm_device {
-//        struct device           dev;
-//        struct resource         resource;
-        unsigned int            irq;
-        unsigned int            id;
+        uint32_t	irq;
+        uint32_t	id;
 };
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* _DWC_OS_H_ */
+#endif 
