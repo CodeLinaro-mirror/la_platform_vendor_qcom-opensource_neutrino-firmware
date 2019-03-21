@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,40 +27,29 @@
  *      18 July 2016 : 
  */
 
-#ifndef _DWC_OS_DEP_H_
-#define _DWC_OS_DEP_H_
+#ifndef __DWC_OTG_OS_DEP_H__
+#define __DWC_OTG_OS_DEP_H__
+
+#include "tc9560_common.h"
 
 #ifndef LM_INTERFACE
 #define LM_INTERFACE
-#endif 
+#endif
 
 /** The OS page size */
 #define DWC_OS_PAGE_SIZE	PAGE_SIZE
-typedef int gfp_t;
 
 
 typedef struct os_dependent {
 	/** Base address returned from ioremap() */
-	void *base;
+	void * base;
 
 	/** Register offset for Diagnostic API */
-	unsigned int reg_offset;
+	uint32_t reg_offset;
 
 #ifdef LM_INTERFACE
-	struct lm_device *lmdev;
-#elif  defined(PCI_INTERFACE)
-	struct pci_dev *pcidev;
-
-	/** Start address of a PCI region */
-	resource_size_t rsrc_start;
-	
-	/** Length address of a PCI region */
-	resource_size_t rsrc_len;
+	struct lm_device * lmdev;
 #endif
 } os_dependent_t;
 
-#ifdef __cplusplus
-}
-#endif
-
-#endif /* _DWC_OS_DEP_H_ */
+#endif 
