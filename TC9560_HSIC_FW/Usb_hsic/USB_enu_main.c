@@ -60,6 +60,8 @@ int32_t main(void)
 	neu_driver_call ();
 	neu_intf_desc_call();
 
+	REG_WR((volatile uint32_t *)0x7f000,0xDEADBEEF);
+
 	/*TC9560 Clock and reset control*/
 	REG_WR((volatile uint32_t *)NCLKCTRL,0x00006199U);
 	REG_WR((volatile uint32_t *)NRSTCTRL,0x00003FFCU);	/*reset all peripherals*/
@@ -158,6 +160,7 @@ int32_t main(void)
     
     while(1)
 	{
+		uint32_t regval = 0;
 		#if DBG_EMAC_RX
 			int32_t i;
 			for(i=0;i<4;i++)
@@ -166,6 +169,10 @@ int32_t main(void)
 					DBG_eMAC_Print(DBG_EMAC_RX,"Malloc count value ch %d: %d\n", i, malloc_free_counter[i]);
 			}
 		#endif
+
+		regval = REG_RD((volatile uint32_t *)0x7f000);
+		REG_WR((volatile uint32_t *)0x7f000,++regval);
+
 		if((malloc_free_counter[0] < IN_REQ_NUMBER - 3)  && (NetDev_RX_callback[0]))
 		{
 			tc9560INTC_enable_rxtx_interrupt(INTC_Mask_RXCH0);
