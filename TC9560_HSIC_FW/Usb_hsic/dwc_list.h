@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -60,8 +61,8 @@
  *	@(#)queue.h	8.5 (Berkeley) 8/20/94
  */
 
-#ifndef _DWC_LIST_H_
-#define _DWC_LIST_H_
+#ifndef __DWC_LIST_H__
+#define __DWC_LIST_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -128,13 +129,13 @@ extern "C" {
  */
 
 typedef struct dwc_list_link {
-	struct dwc_list_link *next;
-	struct dwc_list_link *prev;
+	struct dwc_list_link * next;
+	struct dwc_list_link * prev;
 } dwc_list_link_t;
 
 #define DWC_LIST_INIT(link) do {	\
-	(link)->next = (link);		\
-	(link)->prev = (link);		\
+	(link)->next = (link);			\
+	(link)->prev = (link);			\
 } while (0)
 
 #define DWC_LIST_FIRST(link)	((link)->next)
@@ -145,7 +146,7 @@ typedef struct dwc_list_link {
 #define DWC_LIST_EMPTY(link)	\
 	(DWC_LIST_FIRST(link) == DWC_LIST_END(link))
 #define DWC_LIST_ENTRY(link, type, field)			\
-	(type *)((uint8_t *)(link) - (size_t)(&((type *)0)->field))
+	(type *)((uint8_t *)(link) - (size_t)(& ((type *)0)->field))
 
 #if 0
 #define DWC_LIST_INSERT_HEAD(list, link) do {			\
@@ -163,7 +164,7 @@ typedef struct dwc_list_link {
 } while (0)
 #else
 #define DWC_LIST_INSERT_HEAD(list, link) do {			\
-	dwc_list_link_t *__next__ = (list)->next;		\
+	dwc_list_link_t * __next__ = (list)->next;		\
 	__next__->prev = (link);				\
 	(link)->next = __next__;				\
 	(link)->prev = (list);					\
@@ -171,7 +172,7 @@ typedef struct dwc_list_link {
 } while (0)
 
 #define DWC_LIST_INSERT_TAIL(list, link) do {			\
-	dwc_list_link_t *__prev__ = (list)->prev;		\
+	dwc_list_link_t * __prev__ = (list)->prev;		\
 	(list)->prev = (link);					\
 	(link)->next = (list);					\
 	(link)->prev = __prev__;				\
@@ -179,40 +180,6 @@ typedef struct dwc_list_link {
 } while (0)
 #endif
 
-#if 0
-static inline void __list_add(struct list_head *new,
-                              struct list_head *prev,
-                              struct list_head *next)
-{
-        next->prev = new;
-        new->next = next;
-        new->prev = prev;
-        prev->next = new;
-}
-
-static inline void list_add(struct list_head *new, struct list_head *head)
-{
-        __list_add(new, head, head->next);
-}
-
-static inline void list_add_tail(struct list_head *new, struct list_head *head)
-{
-        __list_add(new, head->prev, head);
-}
-
-static inline void __list_del(struct list_head * prev, struct list_head * next)
-{
-        next->prev = prev;
-        prev->next = next;
-}
-
-static inline void list_del(struct list_head *entry)
-{
-        __list_del(entry->prev, entry->next);
-        entry->next = LIST_POISON1;
-        entry->prev = LIST_POISON2;
-}
-#endif
 
 #define DWC_LIST_REMOVE(link) do {				\
 	(link)->next->prev = (link)->prev;			\
@@ -254,7 +221,7 @@ static inline void list_del(struct list_head *entry)
  */
 #define DWC_SLIST_HEAD(name, type)					\
 struct name {								\
-	struct type *slh_first;	/* first element */			\
+	struct type * slh_first;	/* first element */			\
 }
 
 #define DWC_SLIST_HEAD_INITIALIZER(head)				\
@@ -262,7 +229,7 @@ struct name {								\
 
 #define DWC_SLIST_ENTRY(type)						\
 struct {								\
-	struct type *sle_next;	/* next element */			\
+	struct type * sle_next;	/* next element */			\
 }
 
 /*
@@ -280,7 +247,7 @@ struct {								\
 
 #define DWC_SLIST_FOREACH_PREVPTR(var, varp, head, field)		\
 	for((varp) = &SLIST_FIRST((head));				\
-	    ((var) = *(varp)) != SLIST_END(head);			\
+	    ((var) = * (varp)) != SLIST_END(head);			\
 	    (varp) = &SLIST_NEXT((var), field))
 
 /*
@@ -313,7 +280,7 @@ struct {								\
 		SLIST_REMOVE_HEAD((head), field);			\
 	}								\
 	else {								\
-		struct type *curelm = (head)->slh_first;		\
+		struct type * curelm = (head)->slh_first;		\
 		while( curelm->field.sle_next != (elm) )		\
 			curelm = curelm->field.sle_next;		\
 		curelm->field.sle_next =				\
@@ -326,8 +293,8 @@ struct {								\
  */
 #define DWC_SIMPLEQ_HEAD(name, type)					\
 struct name {								\
-	struct type *sqh_first;	/* first element */			\
-	struct type **sqh_last;	/* addr of last next element */		\
+	struct type * sqh_first;	/* first element */			\
+	struct type ** sqh_last;	/* addr of last next element */		\
 }
 
 #define DWC_SIMPLEQ_HEAD_INITIALIZER(head)				\
@@ -335,7 +302,7 @@ struct name {								\
 
 #define DWC_SIMPLEQ_ENTRY(type)						\
 struct {								\
-	struct type *sqe_next;	/* next element */			\
+	struct type * sqe_next;	/* next element */			\
 }
 
 /*
@@ -387,8 +354,8 @@ struct {								\
  */
 #define DWC_TAILQ_HEAD(name, type)					\
 struct name {								\
-	struct type *tqh_first;	/* first element */			\
-	struct type **tqh_last;	/* addr of last next element */		\
+	struct type * tqh_first;	/* first element */			\
+	struct type ** tqh_last;	/* addr of last next element */		\
 }
 
 #define DWC_TAILQ_HEAD_INITIALIZER(head)				\
@@ -396,8 +363,8 @@ struct name {								\
 
 #define DWC_TAILQ_ENTRY(type)						\
 struct {								\
-	struct type *tqe_next;	/* next element */			\
-	struct type **tqe_prev;	/* address of previous next element */	\
+	struct type * tqe_next;	/* next element */			\
+	struct type ** tqe_prev;	/* address of previous next element */	\
 }
 
 /*
@@ -407,7 +374,7 @@ struct {								\
 #define DWC_TAILQ_END(head)		NULL
 #define DWC_TAILQ_NEXT(elm, field)	((elm)->field.tqe_next)
 #define DWC_TAILQ_LAST(head, headname)					\
-	(*(((struct headname *)((head)->tqh_last))->tqh_last))
+	(* (((struct headname *)((head)->tqh_last))->tqh_last))
 /* XXX */
 #define DWC_TAILQ_PREV(elm, headname, field)				\
 	(*(((struct headname *)((elm)->field.tqe_prev))->tqh_last))
@@ -462,7 +429,7 @@ struct {								\
 #define DWC_TAILQ_INSERT_BEFORE(listelm, elm, field) do {		\
 	(elm)->field.tqe_prev = (listelm)->field.tqe_prev;		\
 	(elm)->field.tqe_next = (listelm);				\
-	*(listelm)->field.tqe_prev = (elm);				\
+	* (listelm)->field.tqe_prev = (elm);				\
 	(listelm)->field.tqe_prev = &(elm)->field.tqe_next;		\
 } while (0)
 
@@ -472,17 +439,17 @@ struct {								\
 		    (elm)->field.tqe_prev;				\
 	else								\
 		(head)->tqh_last = (elm)->field.tqe_prev;		\
-	*(elm)->field.tqe_prev = (elm)->field.tqe_next;			\
+	* (elm)->field.tqe_prev = (elm)->field.tqe_next;			\
 } while (0)
 
 #define DWC_TAILQ_REPLACE(head, elm, elm2, field) do {			\
 	if (((elm2)->field.tqe_next = (elm)->field.tqe_next) != NULL)	\
 		(elm2)->field.tqe_next->field.tqe_prev =		\
-		    &(elm2)->field.tqe_next;				\
+			&(elm2)->field.tqe_next;				\
 	else								\
-		(head)->tqh_last = &(elm2)->field.tqe_next;		\
+		(head)->tqh_last = & (elm2)->field.tqe_next;		\
 	(elm2)->field.tqe_prev = (elm)->field.tqe_prev;			\
-	*(elm2)->field.tqe_prev = (elm2);				\
+	* (elm2)->field.tqe_prev = (elm2);				\
 } while (0)
 
 /*
@@ -490,8 +457,8 @@ struct {								\
  */
 #define DWC_CIRCLEQ_HEAD(name, type)					\
 struct name {								\
-	struct type *cqh_first;		/* first element */		\
-	struct type *cqh_last;		/* last element */		\
+	struct type * cqh_first;		/* first element */		\
+	struct type * cqh_last;		/* last element */		\
 }
 
 #define DWC_CIRCLEQ_HEAD_INITIALIZER(head)				\
@@ -499,8 +466,8 @@ struct name {								\
 
 #define DWC_CIRCLEQ_ENTRY(type)						\
 struct {								\
-	struct type *cqe_next;		/* next element */		\
-	struct type *cqe_prev;		/* previous element */		\
+	struct type * cqe_next;		/* next element */		\
+	struct type * cqe_prev;		/* previous element */		\
 }
 
 /*
@@ -530,7 +497,6 @@ struct {								\
 	for((var) = DWC_CIRCLEQ_LAST(head);				\
 	    (var) != DWC_CIRCLEQ_END(head);				\
 	    (var) = DWC_CIRCLEQ_PREV(var, field))
-
 /*
  * Circular queue functions.
  */
@@ -547,60 +513,73 @@ struct {								\
 #define DWC_CIRCLEQ_INSERT_AFTER(head, listelm, elm, field) do {	\
 	(elm)->field.cqe_next = (listelm)->field.cqe_next;		\
 	(elm)->field.cqe_prev = (listelm);				\
-	if ((listelm)->field.cqe_next == DWC_CIRCLEQ_END(head))		\
+	if ((listelm)->field.cqe_next == DWC_CIRCLEQ_END(head))	{	\
 		(head)->cqh_last = (elm);				\
-	else								\
+	}\
+	else {								\
 		(listelm)->field.cqe_next->field.cqe_prev = (elm);	\
+	}\
 	(listelm)->field.cqe_next = (elm);				\
 } while (0)
 
 #define DWC_CIRCLEQ_INSERT_BEFORE(head, listelm, elm, field) do {	\
 	(elm)->field.cqe_next = (listelm);				\
 	(elm)->field.cqe_prev = (listelm)->field.cqe_prev;		\
-	if ((listelm)->field.cqe_prev == DWC_CIRCLEQ_END(head))		\
+	if ((listelm)->field.cqe_prev == DWC_CIRCLEQ_END(head))	{	\
 		(head)->cqh_first = (elm);				\
-	else								\
+	}\
+	else {								\
 		(listelm)->field.cqe_prev->field.cqe_next = (elm);	\
+	}\
 	(listelm)->field.cqe_prev = (elm);				\
 } while (0)
 
 #define DWC_CIRCLEQ_INSERT_HEAD(head, elm, field) do {			\
 	(elm)->field.cqe_next = (head)->cqh_first;			\
 	(elm)->field.cqe_prev = DWC_CIRCLEQ_END(head);			\
-	if ((head)->cqh_last == DWC_CIRCLEQ_END(head))			\
+	if ((head)->cqh_last == DWC_CIRCLEQ_END(head)) {			\
 		(head)->cqh_last = (elm);				\
-	else								\
+	}\
+	else {								\
 		(head)->cqh_first->field.cqe_prev = (elm);		\
-	(head)->cqh_first = (elm);					\
+	}\
+	(head)->cqh_first = (elm);	\
 } while (0)
 
 #define DWC_CIRCLEQ_INSERT_TAIL(head, elm, field) do {			\
 	(elm)->field.cqe_next = DWC_CIRCLEQ_END(head);			\
 	(elm)->field.cqe_prev = (head)->cqh_last;			\
-	if ((head)->cqh_first == DWC_CIRCLEQ_END(head))			\
+	if ((head)->cqh_first == DWC_CIRCLEQ_END(head))	{		\
 		(head)->cqh_first = (elm);				\
-	else								\
+	}\
+	else {								\
 		(head)->cqh_last->field.cqe_next = (elm);		\
+	}\
 	(head)->cqh_last = (elm);					\
 } while (0)
 
 #define DWC_CIRCLEQ_REMOVE(head, elm, field) do {			\
-	if ((elm)->field.cqe_next == DWC_CIRCLEQ_END(head))		\
-		(head)->cqh_last = (elm)->field.cqe_prev;		\
-	else								\
+	if ((elm)->field.cqe_next == DWC_CIRCLEQ_END(head)) {		\
+		(head)->cqh_last = (elm)->field.cqe_prev;			\
+	}\
+	else	{							\
 		(elm)->field.cqe_next->field.cqe_prev =			\
-		    (elm)->field.cqe_prev;				\
-	if ((elm)->field.cqe_prev == DWC_CIRCLEQ_END(head))		\
-		(head)->cqh_first = (elm)->field.cqe_next;		\
-	else								\
+	    (elm)->field.cqe_prev;				\
+	}\
+	if ((elm)->field.cqe_prev == DWC_CIRCLEQ_END(head))	{	\
+		(head)->cqh_first = (elm)->field.cqe_next;			\
+	}\
+	else		{						\
 		(elm)->field.cqe_prev->field.cqe_next =			\
 		    (elm)->field.cqe_next;				\
+	}\
 } while (0)
 
-#define DWC_CIRCLEQ_REMOVE_INIT(head, elm, field) do {			\
+#define DWC_CIRCLEQ_REMOVE_INIT(head, elm, field)\
+ do {			\
 	DWC_CIRCLEQ_REMOVE(head, elm, field);				\
 	DWC_CIRCLEQ_INIT_ENTRY(elm, field);				\
-} while (0)
+	} while (0)
 
 #define DWC_CIRCLEQ_REPLACE(head, elm, elm2, field) do {		\
 	if (((elm2)->field.cqe_next = (elm)->field.cqe_next) ==		\
