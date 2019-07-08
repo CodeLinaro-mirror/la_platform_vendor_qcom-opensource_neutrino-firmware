@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -23,7 +24,7 @@
  * ========================================================================= */
 
 /*! History:   
- *      18 July 2016 : 
+ *	  18 July 2016 : 
  */
 
 /* ==========================================================================
@@ -86,106 +87,105 @@
 #include "dwc_otg_driver.h"
 #include "dwc_otg_dbg.h"
 #include "neu_os.h"
-#include "ntn_uart.h"
+#include "tc9560_uart.h"
 #include "dwc_otg_pcd_linux.h"
 
 #ifndef LM_INTERFACE
 #define LM_INTERFACE
 #endif
 
-extern cb_handler_t cb_array[2];
-extern void (* global_isr_table[])(void);
-extern void usb_start_transmit(unsigned char  *p_data, struct usb_request *req, unsigned char bulk_out_num);
-void neu_ep_queue(uint32_t buf_addr, const char* ep_name);
-unsigned char free_request = 0;
-unsigned char *ptr = NULL;
-void neu_ep_queue_out(uint32_t req_num, const char* ep_name,uint8_t out_ep);
-int neu_ep_queue_in(unsigned char *buf_addr, unsigned char bulk_in_num, unsigned int size);
-char debug_ping = 0;
+static struct usb_endpoint_descriptor neu_hs_bulk_out1_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_out2_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_out3_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_out4_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_in5_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_in6_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_in7_desc;
+static struct usb_endpoint_descriptor neu_hs_bulk_in8_desc;
+static struct usb_ep_ops dwc_otg_pcd_ep_ops = {NULL};
 
-
-static struct usb_endpoint_descriptor neu_hs_bulk_out1_desc = { 	
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x01,
-			/* bEndpointAddress copied from fs_bulk_out_desc during fsg_bind() y*/
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05, /* NAK every 1 uframe */
-};
-
-static struct usb_endpoint_descriptor neu_hs_bulk_out2_desc = { 	
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x02,
+#if 1
+static struct usb_endpoint_descriptor neu_hs_bulk_out1_desc;
+void neu_hs_bulk_out1_desc_defn(void) { 	
+			neu_hs_bulk_out1_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_out1_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_out1_desc.bEndpointAddress = 0x01; 
+			/* bEndpointAddress copied from fs_bulk_out_desc during fsg_bind() y */
+			neu_hs_bulk_out1_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_out1_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_out1_desc.bInterval = 0x05; /* NAK every 1 uframe*/ 
+}
+#endif
+#if 1
+void neu_hs_bulk_out2_desc_defn(void) { 	
+			neu_hs_bulk_out2_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_out2_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_out2_desc.bEndpointAddress = 0x02;
 			/* bEndpointAddress copied from fs_bulk_out_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05, /* NAK every 1 uframe */
-};
+			neu_hs_bulk_out2_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_out2_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_out2_desc.bInterval = 0x05; /* NAK every 1 uframe */
+}
 
-static struct usb_endpoint_descriptor neu_hs_bulk_out3_desc = { 	
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x03,
+void neu_hs_bulk_out3_desc_defn(void)  { 	
+			neu_hs_bulk_out3_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_out3_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_out3_desc.bEndpointAddress = 0x03;
 			/* bEndpointAddress copied from fs_bulk_out_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05, /* NAK every 1 uframe */
-};
+			neu_hs_bulk_out3_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_out3_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_out3_desc.bInterval = 0x05; /* NAK every 1 uframe */
+}
 
-
-static struct usb_endpoint_descriptor neu_hs_bulk_out4_desc = { 	
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x04,
+void neu_hs_bulk_out4_desc_defn(void) { 	
+			neu_hs_bulk_out4_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_out4_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_out4_desc.bEndpointAddress = 0x04;
 			/* bEndpointAddress copied from fs_bulk_out_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05, /* NAK every 1 uframe */
-};
+			neu_hs_bulk_out4_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_out4_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_out4_desc.bInterval = 0x05; /* NAK every 1 uframe */
+}
 
-
-static struct usb_endpoint_descriptor neu_hs_bulk_in5_desc = { 
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x85,
+void neu_hs_bulk_in5_desc_defn(void) { 
+			neu_hs_bulk_in5_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_in5_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_in5_desc.bEndpointAddress = 0x85;
 			/* bEndpointAddress copied from fs_bulk_in_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05,
-};
+			neu_hs_bulk_in5_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_in5_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_in5_desc.bInterval = 0x05;
+}
 
-
-static struct usb_endpoint_descriptor neu_hs_bulk_in6_desc = { 
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x86,
+void neu_hs_bulk_in6_desc_defn(void)  { 
+			neu_hs_bulk_in6_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_in6_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_in6_desc.bEndpointAddress = 0x86;
 			/* bEndpointAddress copied from fs_bulk_in_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05,
-};
+			neu_hs_bulk_in6_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_in6_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_in6_desc.bInterval = 0x05;
+}
 
-static struct usb_endpoint_descriptor neu_hs_bulk_in7_desc = { 
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x87,
+void neu_hs_bulk_in7_desc_defn(void)  { 
+			neu_hs_bulk_in7_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_in7_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_in7_desc.bEndpointAddress = 0x87;
 			/* bEndpointAddress copied from fs_bulk_in_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05,
-};
+			neu_hs_bulk_in7_desc.bmAttributes = USB_ENDPOINT_XFER_BULK;
+			neu_hs_bulk_in7_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_in7_desc.bInterval = 0x05;
+}
 
-static struct usb_endpoint_descriptor neu_hs_bulk_in8_desc = { 
-			.bLength = USB_DT_ENDPOINT_SIZE, 
-			.bDescriptorType = USB_DT_ENDPOINT,
-			.bEndpointAddress = 0x88,
+void neu_hs_bulk_in8_desc_defn(void)  { 
+			neu_hs_bulk_in8_desc.bLength = USB_DT_ENDPOINT_SIZE; 
+			neu_hs_bulk_in8_desc.bDescriptorType = USB_DT_ENDPOINT;
+			neu_hs_bulk_in8_desc.bEndpointAddress = 0x88;
 			/* bEndpointAddress copied from fs_bulk_in_desc during fsg_bind() */
-			.bmAttributes = USB_ENDPOINT_XFER_BULK, 
-			.wMaxPacketSize = 512, 
-			.bInterval = 0x05,
-};
+			neu_hs_bulk_in8_desc.bmAttributes = USB_ENDPOINT_XFER_BULK; 
+			neu_hs_bulk_in8_desc.wMaxPacketSize = 512; 
+			neu_hs_bulk_in8_desc.bInterval = 0x05;
+}
 
  struct usb_descriptor_header *neu_hs_function[] = {
 		(struct usb_descriptor_header *) &neu_intf_desc,
@@ -198,109 +198,84 @@ static struct usb_endpoint_descriptor neu_hs_bulk_in8_desc = {
 		(struct usb_descriptor_header *) &neu_hs_bulk_out3_desc,
 		(struct usb_descriptor_header *) &neu_hs_bulk_out4_desc, NULL, };
 
+#endif
 
-
-static int neu_setup(struct usb_gadget* gadget, const struct usb_ctrlrequest *setup);
+static int32_t neu_setup(struct usb_gadget const * gadget, const struct usb_ctrlrequest *ctrl);
 
 /*** Function Declararions ***/
 
 /* Display the contents of the buffer */
-extern void dump_msg(const unsigned char * buf, unsigned int length);
-int neu_bind(struct usb_gadget *gadget);
-static void neu_unbind(struct usb_gadget *gadget);
-static struct usb_request *dwc_otg_pcd_alloc_request(struct usb_ep *ep,
-		int gfp_flags);
-static void dwc_otg_pcd_free_request(struct usb_ep *ep, struct usb_request *req);
 
+static void neu_unbind(struct usb_gadget *gadget);
 struct neu_dev *the_neu;
 
-static inline int usb_endpoint_maxp(const struct usb_endpoint_descriptor *epd) {
+static inline uint32_t usb_endpoint_maxp(const struct usb_endpoint_descriptor *epd) {
 	return epd->wMaxPacketSize;
 }
 
-
-
-
-static void bulk_in_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_in_complete(struct usb_ep const *ep, struct usb_request const *req) {
 	struct neu_buffhd *bh = req->context;
 	
 	bh->inreq_busy = 0;
 	bh->state = BUF_STATE_EMPTY;
+	(void)ep;
 }
 
-static void bulk_in6_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_in6_complete(struct usb_ep const *ep, struct usb_request const *req) {
 	struct neu_buffhd *bh = req->context;
 	
 	bh->inreq_busy = 0;
 	bh->state = BUF_STATE_EMPTY;
+	(void)ep;
 }
 
-static void bulk_in7_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_in7_complete(struct usb_ep const *ep, struct usb_request const *req) {
 	struct neu_buffhd *bh = req->context;
 	
 	bh->inreq_busy = 0;
 	bh->state = BUF_STATE_EMPTY;
+	(void)ep;
 }
 
-
-static void bulk_in8_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_in8_complete(struct usb_ep const *ep, struct usb_request const *req) {
 	struct neu_buffhd *bh = req->context;
 	
 	bh->inreq_busy = 0;
 	bh->state = BUF_STATE_EMPTY;
+	(void)ep;
 }
-
 
 /* Callback function for Legacy traffic */
-static void bulk_out0_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_out0_complete(struct usb_ep const *ep, struct usb_request  *req) {
 	struct neu_buffhd *bh = req->context;
-
-	//bh->state = BUF_STATE_FULL;
 	usb_start_transmit(bh->zoutreq[req->req_num]->buf, req, 0);
+	(void)ep;
 }
 
 /* Callback function for AVB Class A traffic */
-static void bulk_out1_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_out1_complete(struct usb_ep const *ep, struct usb_request  *req) {
 	struct neu_buffhd *bh = req->context;
 
 	usb_start_transmit(bh->zoutreq[req->req_num]->buf, req, 1);
+	(void)ep;
 }
 
 /* Callback function for AVB Class B traffic */
-static void bulk_out2_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_out2_complete(struct usb_ep const *ep, struct usb_request  *req) {
 	struct neu_buffhd *bh = req->context;
 	
 	usb_start_transmit(bh->zoutreq[req->req_num]->buf, req, 2);
+	(void)ep;
 }
 
 /* Callback function for GPTP traffic */
-static void bulk_out3_complete(struct usb_ep *ep, struct usb_request *req) {
+static void bulk_out3_complete(struct usb_ep const *ep, struct usb_request  *req) {
 	struct neu_buffhd *bh = req->context;
 
 	usb_start_transmit(bh->zoutreq[req->req_num]->buf, req, 3);
+	(void)ep;
 }
 
-
-
-/**
- * Get the dwc_otg_pcd_ep_t* from usb_ep* pointer - NULL in case
- * if the endpoint is not found
- */
- struct dwc_otg_pcd_ep *ep_from_handle(dwc_otg_pcd_t * pcd, void *handle) {
-	int i;
-	if (pcd->ep0.priv == handle) {
-		return &pcd->ep0;
-	}
-
-	for (i = 0; i < MAX_EPS_CHANNELS - 1; i++) { // TODO: may have to update the MAX_EPS_CHANNELS for Neutrino
-		if (pcd->in_ep[i].priv == handle)
-			return &pcd->in_ep[i];
-		if (pcd->out_ep[i].priv == handle)
-			return &pcd->out_ep[i];
-	}
-
-	return NULL;
-}
 
 /* USB Endpoint Operations */
 /*
@@ -326,43 +301,37 @@ static void bulk_out3_complete(struct usb_ep *ep, struct usb_request *req) {
  * This function initializes the dwc_otg_ep_t data structure, and then
  * calls dwc_otg_ep_activate.
  */
-static int ep_enable(struct usb_ep *usb_ep,
+static int32_t ep_enable(struct usb_ep *usb_ep,
 		const struct usb_endpoint_descriptor *ep_desc) {
-	int retval;
+	int32_t retval = 0;
 
 	DBG_USB_Print(DBG_PCDV, "%s(%p,%p)\n", __func__, usb_ep, ep_desc);
 
-	if (!usb_ep || !ep_desc || ep_desc->bDescriptorType != USB_DT_ENDPOINT) {
+	if (((!(usb_ep)) || (!(ep_desc))) || ((ep_desc->bDescriptorType) != (USB_DT_ENDPOINT))) {
 		DBG_Warn_Print("%s, bad ep or descriptor\n", __func__);
-		return -EINVAL;
-	}
-	if (usb_ep == &gadget_wrapper->ep0) {
+		retval = -EINVAL;
+	}else if (usb_ep == &gadget_wrapper->ep0) {
 		DBG_Warn_Print("%s, bad ep(0)\n", __func__);
-		return -EINVAL;
-	}
-
-	/* Check FIFO size? */
-	if (!ep_desc->wMaxPacketSize) {
+		retval = -EINVAL;
+	}else if (!ep_desc->wMaxPacketSize) {/* Check FIFO size? */
 		DBG_Warn_Print("%s, bad %s maxpacket\n", __func__, usb_ep->name);
-		return -ERANGE;
-	}
-
-	if (!gadget_wrapper->driver
-			|| gadget_wrapper->gadget.speed == USB_SPEED_UNKNOWN) {
+		retval = -ERANGE;
+	}else if ((!(gadget_wrapper->driver))
+			|| ((gadget_wrapper->gadget.speed) == (USB_SPEED_UNKNOWN))) {
 		DBG_Warn_Print("%s, bogus device state\n", __func__);
-		return -ESHUTDOWN;
+		retval = -ESHUTDOWN;
+	}else {
+		retval = dwc_otg_pcd_ep_enable(gadget_wrapper->pcd,
+				(const uint8_t *) ep_desc, (void *) usb_ep);
+		if (retval != 0) {
+			DBG_Warn_Print("dwc_otg_pcd_ep_enable failed\n");
+			retval = -EINVAL;
+		}else {
+			usb_ep->maxpacket = ep_desc->wMaxPacketSize; /* setting the max packet size used by this ep */
+			retval = 0;
+		}
 	}
-
-	retval = dwc_otg_pcd_ep_enable(gadget_wrapper->pcd,
-			(const uint8_t *) ep_desc, (void *) usb_ep);
-	if (retval) {
-		DBG_Warn_Print("dwc_otg_pcd_ep_enable failed\n");
-		return -EINVAL;
-	}
-
-	usb_ep->maxpacket = ep_desc->wMaxPacketSize; // setting the max packet size used by this ep
-
-	return 0;
+	return retval;
 }
 
 /**
@@ -373,21 +342,20 @@ static int ep_enable(struct usb_ep *usb_ep,
  * This function modifies the dwc_otg_ep_t data structure for this EP,
  * and then calls dwc_otg_ep_deactivate.
  */
-static int ep_disable(struct usb_ep *usb_ep) {
-	int retval;
-
+static int32_t ep_disable(struct usb_ep const *usb_ep) {
+	int32_t retval;
+	DBG_Test_Print(DBG_TEST, "%s \n", __func__);
 	DBG_USB_Print(DBG_PCDV, "%s(%p)\n", __func__, usb_ep);
 	if (!usb_ep) {
 		DBG_USB_Print(DBG_PCD,
 				"%s, %s not enabled\n", __func__, usb_ep ? usb_ep->name : NULL);
-		return -EINVAL;
-	}
-
-	retval = dwc_otg_pcd_ep_disable(gadget_wrapper->pcd, usb_ep);
-	if (retval) {
 		retval = -EINVAL;
+	}else {
+		retval = dwc_otg_pcd_ep_disable(gadget_wrapper->pcd, usb_ep);
+		if (retval != 0) {
+			retval = -EINVAL;
+		}
 	}
-
 	return retval;
 }
 
@@ -398,25 +366,26 @@ static int ep_disable(struct usb_ep *usb_ep) {
  * @param ep The endpoint to be used with with the request
  * @param gfp_flags the GFP_* flags to use.
  */
-static struct usb_request *dwc_otg_pcd_alloc_request(struct usb_ep *ep,
-		int gfp_flags) // TODO: gfp_flags is unused here
+static struct usb_request *dwc_otg_pcd_alloc_request(struct usb_ep const *ep,
+		int32_t gfp_flags) /* TODO: gfp_flags is unused here */
 {
-	struct usb_request *usb_req;
+	struct usb_request *usb_req = NULL;
 
 	DBG_USB_Print(DBG_PCDV, "%s(%p,%d)\n", __func__, ep, gfp_flags);
 	if (0 == ep) {
 		DBG_Warn_Print("%s() %s\n", __func__, "Invalid EP!\n");
-		return 0;
+	}else {
+		usb_req = DWC_ALLOC(sizeof(struct usb_request));
+		
+		if (0 == usb_req) {
+			DBG_Warn_Print("%s() %s\n", __func__, "request allocation failed!\n");
+		}else {
+			memset(usb_req, 0, sizeof(struct usb_request));
+			usb_req->dma = DWC_DMA_ADDR_INVALID; 
+			/* TODO: May have to give the support for this(see usb_ep_alloc_request() in gadget.h) */ 
+		}
 	}
-	usb_req = DWC_ALLOC(sizeof(struct usb_request));
-	
-	if (0 == usb_req) {
-		DBG_Warn_Print("%s() %s\n", __func__, "request allocation failed!\n");
-		return 0;
-	}
-	memset(usb_req, 0, sizeof(struct usb_request));
-	usb_req->dma = DWC_DMA_ADDR_INVALID; // TODO: May have to give the support for this(see usb_ep_alloc_request() in gadget.h)
-
+	(void)gfp_flags;
 	return usb_req;
 }
 
@@ -426,15 +395,15 @@ static struct usb_request *dwc_otg_pcd_alloc_request(struct usb_ep *ep,
  * @param ep The endpoint associated with the request
  * @param req The request being freed
  */
-static void dwc_otg_pcd_free_request(struct usb_ep *ep, struct usb_request *req) {
+static void dwc_otg_pcd_free_request(struct usb_ep const *ep, struct usb_request *req) {
 	DBG_USB_Print(DBG_PCDV, "%s(%p,%p)\n", __func__, ep, req);
-
-	if (0 == ep || 0 == req) {
-		DBG_Warn_Print("%s() %s\n", __func__, "Invalid ep or req argument!\n");
-		return;
+	DBG_Test_Print(DBG_TEST, "%s \n", __func__);
+	if ((0 == ep) || (0 == req)) {
+		DBG_Warn_Print("%s() %s\n", __func__, "Invalid ep or req argument!\n");		
+	}else {
+		DWC_FREE(req);
 	}
-
-	DWC_FREE(req);
+	return;
 }
 
 /**
@@ -451,81 +420,53 @@ static void dwc_otg_pcd_free_request(struct usb_ep *ep, struct usb_request *req)
  *	- Zero length Packets are specified with the request 'zero'
  *	  flag.
  */
- int ep_queue(struct usb_ep *usb_ep, struct usb_request *usb_req,	gfp_t gfp_flags) {
-	dwc_otg_pcd_t *pcd;
-	//struct dwc_otg_pcd_ep *ep;
-	int retval;
-	dma_addr_t dma_addr;
-
-			
+ int32_t ep_queue(struct usb_ep const *usb_ep, struct usb_request *usb_req,	gfp_t gfp_flags) {
+	dwc_otg_pcd_t *str_ptr_pcd;
+	/* struct dwc_otg_pcd_ep *ep; */
+	int32_t retval = 0;
+	dma_addr_t str_dma_addr;
 	DBG_USB_Print(DBG_PCDV,
 			"%s(%p,%p,%d)\n", __func__, usb_ep, usb_req, gfp_flags);
-
-	if (!usb_req || !usb_req->buf) {
+	DBG_Test_Print(DBG_TEST, "%s \n", __func__);
+	if ((!(usb_req)) || (!(usb_req->buf))) {
 		DBG_Warn_Print("bad params\n");
-		return -EINVAL;
-	}
-
-	if (!usb_ep) {
+		retval = -EINVAL;
+	}else if (!usb_ep) {
 		DBG_Warn_Print("bad ep\n");
-		return -EINVAL;
+		retval = -EINVAL;
+	}else {
+		str_ptr_pcd = gadget_wrapper->pcd;
+		if ((!(gadget_wrapper->driver))
+				|| (gadget_wrapper->gadget.speed == USB_SPEED_UNKNOWN)) {
+			DBG_USB_Print(DBG_PCDV,
+					"gadget.speed=%d\n", gadget_wrapper->gadget.speed);
+			DBG_Warn_Print("bogus device state\n");
+			retval = -ESHUTDOWN;
+		}else {
+
+			DBG_USB_Print(DBG_PCD,
+					"%s queue req %p, len %d buf %p\n", usb_ep->name, usb_req, usb_req->length, usb_req->buf);
+			usb_req->status = -EINPROGRESS;
+			usb_req->actual = 0;
+			str_dma_addr = (dwc_dma_t)usb_req->buf;
+			retval = dwc_otg_pcd_ep_queue(str_ptr_pcd, usb_ep, usb_req->buf, str_dma_addr,
+					usb_req->length, usb_req->zero, usb_req);
+			if (retval != 0) {
+				retval = -EINVAL;
+			}
+		}
 	}
-
-	pcd = gadget_wrapper->pcd;
-	if (!gadget_wrapper->driver
-			|| gadget_wrapper->gadget.speed == USB_SPEED_UNKNOWN) {
-		DBG_USB_Print(DBG_PCDV,
-				"gadget.speed=%d\n", gadget_wrapper->gadget.speed);
-		DBG_Warn_Print("bogus device state\n");
-		return -ESHUTDOWN;
-	}
-
-	DBG_USB_Print(DBG_PCD,
-			"%s queue req %p, len %d buf %p\n", usb_ep->name, usb_req, usb_req->length, usb_req->buf);
-
-	usb_req->status = -EINPROGRESS;
-	usb_req->actual = 0;
-
-	dma_addr = (dwc_dma_t)usb_req->buf;
-
-	retval = dwc_otg_pcd_ep_queue(pcd, usb_ep, usb_req->buf, dma_addr,
-			usb_req->length, usb_req->zero, usb_req);
-	if (retval) {
-		return -EINVAL;
-	}
-
-	return 0;
-}
-
-/**
- * This function cancels an I/O request from an EP.
- */
-static int ep_dequeue(struct usb_ep *usb_ep, struct usb_request *usb_req) {
-	DBG_USB_Print(DBG_PCDV, "%s(%p,%p)\n", __func__, usb_ep, usb_req);
-
-	if (!usb_ep || !usb_req) {
-		DBG_Warn_Print("bad argument\n");
-		return -EINVAL;
-	}
-	if (!gadget_wrapper->driver
-			|| gadget_wrapper->gadget.speed == USB_SPEED_UNKNOWN) {
-		DBG_Warn_Print("bogus device state\n");
-		return -ESHUTDOWN;
-	}
-	if (dwc_otg_pcd_ep_dequeue(gadget_wrapper->pcd, usb_ep, usb_req)) {
-		return -EINVAL;
-	}
-
-	return 0;
+	(void)gfp_flags;
+	return retval;
 }
 
 
 /* Function for data travelling from USB to Eth */
-void neu_ep_queue_out(uint32_t req_num, const char* ep_name, uint8_t out_ep)
+void neu_ep_queue_out(uint32_t req_num, const char_t* ep_name, uint8_t out_ep)
 {
 	struct neu_buffhd *bh; 
 	struct neu_dev *neu = the_neu;
-
+	DBG_Test_Print(DBG_TEST, "%s \n", __func__);
 	if(out_ep == 1)
 	{	
 		bh = &neu->buffhds[4];
@@ -547,104 +488,60 @@ void neu_ep_queue_out(uint32_t req_num, const char* ep_name, uint8_t out_ep)
 		bh = &neu->buffhds[7];
 		ep_queue(neu->bulk_out4, bh->zoutreq[req_num], 0);
 	}
-	
+	(void)ep_name;
 }
 
-
-/* Function for data travelling from Neutrino to host */
-int neu_ep_queue_in(unsigned char *buf_addr, unsigned char bulk_in_num, unsigned int size)
+/* Function for data travelling from TC9560 to host */
+int32_t neu_ep_queue_in(uint8_t *buf_addr, uint8_t bulk_in_num, uint32_t size)
 {
 	struct neu_buffhd *bh;
 	struct neu_dev *neu = the_neu;
-	unsigned char req_num;
-	int retval;
+	uint8_t uint_req_num;
+	int32_t retval;
 	
 	bh = &neu->buffhds[bulk_in_num];
-	req_num = bh->bi_req_num;
+	uint_req_num = bh->bi_req_num;
 	bh->bi_req_num = (bh->bi_req_num + 1) % IN_REQ_NUMBER;
 	bh->buf = buf_addr;
-	bh->zinreq[req_num]->buf  = buf_addr;
-	bh->zinreq[req_num]->length = size;
-
+	bh->zinreq[uint_req_num]->buf  = buf_addr;
+	bh->zinreq[uint_req_num]->length = size;
+	DBG_Test_Print(DBG_TEST_IN_EP, "%s \n", __func__);
 	switch (bulk_in_num) {
 		case 1:
-			retval = ep_queue(neu->bulk_in6, bh->zinreq[req_num], 0);		
+			retval = ep_queue(neu->bulk_in6, bh->zinreq[uint_req_num], 0);		
 		break;
 		
 		case 2:
-			retval = ep_queue(neu->bulk_in7, bh->zinreq[req_num], 0);		
+			retval = ep_queue(neu->bulk_in7, bh->zinreq[uint_req_num], 0);		
 		break;
 		
 		case 3:
-			retval = ep_queue(neu->bulk_in8, bh->zinreq[req_num], 0);		
+			retval = ep_queue(neu->bulk_in8, bh->zinreq[uint_req_num], 0);		
 		break;
 		
 		case 0:
 		default:
-			retval = ep_queue(neu->bulk_in5, bh->zinreq[req_num], 0);	
+			retval = ep_queue(neu->bulk_in5, bh->zinreq[uint_req_num], 0);	
 		break;
 	}
 	
 	return retval;
 }
 
-
-
-/**
- * usb_ep_set_halt stalls an endpoint.
- *
- * usb_ep_clear_halt clears an endpoint halt and resets its data
- * toggle.
- *
- * Both of these functions are implemented with the same underlying
- * function. The behavior depends on the value argument.
- *
- * @param[in] usb_ep the Endpoint to halt or clear halt.
- * @param[in] value
- *	- 0 means clear_halt.
- *	- 1 means set_halt,
- *	- 2 means clear stall lock flag.
- *	- 3 means set  stall lock flag.
- */
-static int ep_halt(struct usb_ep *usb_ep, int value) {
-	int retval = 0;
-
-	DBG_USB_Print(DBG_PCD, "HALT %s %d\n", usb_ep->name, value);
-
-	if (!usb_ep) {
-		DBG_Warn_Print("bad ep\n");
-		return -EINVAL;
-	}
-
-	retval = dwc_otg_pcd_ep_halt(gadget_wrapper->pcd, usb_ep, value);
-	if (retval == -DWC_E_AGAIN) {
-		return -EAGAIN;
-	} else if (retval) {
-		retval = -EINVAL;
-	}
-
-	return retval;
+#if 1
+void dwc_otg_pcd_ep_ops_defn(void)  { 
+	dwc_otg_pcd_ep_ops.enable =  ep_enable; 
+	dwc_otg_pcd_ep_ops.disable = ep_disable;
+	dwc_otg_pcd_ep_ops.alloc_request = dwc_otg_pcd_alloc_request;
+	dwc_otg_pcd_ep_ops.free_request =  dwc_otg_pcd_free_request;
+	dwc_otg_pcd_ep_ops.queue = ep_queue;
+	dwc_otg_pcd_ep_ops.dequeue = NULL;
+	dwc_otg_pcd_ep_ops.set_halt = NULL;
+	dwc_otg_pcd_ep_ops.set_wedge = NULL;
+	dwc_otg_pcd_ep_ops.fifo_status = 0; 
+	dwc_otg_pcd_ep_ops.fifo_flush = 0;
 }
-
-static int ep_wedge(struct usb_ep *usb_ep) {
-	DBG_USB_Print(DBG_PCD, "WEDGE %s\n", usb_ep->name);
-
-	return ep_halt(usb_ep, 3);
-}
-
-
-static struct usb_ep_ops dwc_otg_pcd_ep_ops = { 
-	.enable =  ep_enable, 
-	.disable = ep_disable,
-  .alloc_request = dwc_otg_pcd_alloc_request,
-	.free_request =  dwc_otg_pcd_free_request,
-  .queue = ep_queue,
-	.dequeue = ep_dequeue,
-  .set_halt = ep_halt,
-  .set_wedge = ep_wedge,
-  .fifo_status = 0, 
-	.fifo_flush = 0,
-	};
+#endif
 
 /*	Gadget Operations */
 /**
@@ -661,23 +558,8 @@ static struct usb_ep_ops dwc_otg_pcd_ep_ops = {
  * specified.
  *
  */
-
-/**
- *Gets the USB Frame number of the last SOF.
- */
-static int get_frame_number(struct usb_gadget *gadget) {
-	struct gadget_wrapper *d;
-
-	DBG_USB_Print(DBG_PCDV, "%s(%p)\n", __func__, gadget);
-
-	if (gadget == 0) {
-		return -ENODEV;
-	}
-	return dwc_otg_pcd_get_frame_number(d->pcd);
-}
-
 #ifdef CONFIG_USB_DWC_OTG_LPM
-static int test_lpm_enabled(struct usb_gadget *gadget)
+static int32_t test_lpm_enabled(struct usb_gadget *gadget)
 {
 	struct gadget_wrapper *d;
 
@@ -686,7 +568,7 @@ static int test_lpm_enabled(struct usb_gadget *gadget)
 	return dwc_otg_pcd_is_lpm_enabled(d->pcd);
 }
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3,6,0)
-static int test_besl_enabled(struct usb_gadget *gadget)
+static int32_t test_besl_enabled(struct usb_gadget *gadget)
 {
 	struct gadget_wrapper *d;
 
@@ -695,7 +577,7 @@ static int test_besl_enabled(struct usb_gadget *gadget)
 	return dwc_otg_pcd_is_besl_enabled(d->pcd);
 }
 
-static int get_param_baseline_besl(struct usb_gadget *gadget)
+static int32_t get_param_baseline_besl(struct usb_gadget *gadget)
 {
 	struct gadget_wrapper *d;
 
@@ -705,7 +587,7 @@ static int get_param_baseline_besl(struct usb_gadget *gadget)
 }
 
 
-static int get_param_deep_besl(struct usb_gadget *gadget)
+static int32_t get_param_deep_besl(struct usb_gadget *gadget)
 {
 	struct gadget_wrapper *d;
 
@@ -715,152 +597,104 @@ static int get_param_deep_besl(struct usb_gadget *gadget)
 }
 #endif
 #endif
-
-/**
- * Initiates Session Request Protocol (SRP) to wakeup the host if no
- * session is in progress. If a session is already in progress, but
- * the device is suspended, remote wakeup signaling is started.
- *
- */
-static int wakeup(struct usb_gadget *gadget) {
-	struct gadget_wrapper *d;
-
-	DBG_USB_Print(DBG_PCDV, "%s(%p)\n", __func__, gadget);
-
-	if (gadget == 0) {
-		return -ENODEV;
-	} 
-	dwc_otg_pcd_wakeup(d->pcd);
-	return 0;
-}
-
-static struct usb_gadget_ops dwc_otg_pcd_ops = {
-
-  .get_frame = get_frame_number,
-	.wakeup = wakeup,
-#ifdef CONFIG_USB_DWC_OTG_LPM
-	.lpm_support = test_lpm_enabled,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,6,0)	
-	.besl_support = test_besl_enabled,
-	.get_baseline_besl = get_param_baseline_besl,
-	.get_deep_besl = get_param_deep_besl,
-#endif	
-#endif
-		};
-
-static int _setup(dwc_otg_pcd_t * pcd, uint8_t * bytes) {
+static int32_t setup(dwc_otg_pcd_t const * pcd, uint8_t const * bytes) {
 	
-	int retval = -DWC_E_NOT_SUPPORTED;
-	if (gadget_wrapper->driver && gadget_wrapper->driver->setup) {
+	int32_t retval = -DWC_E_NOT_SUPPORTED;
+	if ((gadget_wrapper->driver) && (gadget_wrapper->driver->setup)) {
 		neu_setup(&gadget_wrapper->gadget, (struct usb_ctrlrequest*) bytes);
 	}
 	retval = 1;
-	if (retval == -ENOTSUPP) {
-		retval = -DWC_E_NOT_SUPPORTED;
-	} else if (retval < 0) {
-		retval = -DWC_E_INVALID;
-	}
 
+	(void)pcd;
 	return retval;
 }
 
-
-static int _complete(dwc_otg_pcd_t *pcd, void *ep_handle, void *req_handle,
+static int32_t complete(dwc_otg_pcd_t const *pcd, void const *ep_handle, void *req_handle,
 		int32_t status, uint32_t actual) {
-	  struct usb_request *req = (struct usb_request *) req_handle;
+	  struct usb_request *ptr_usb_req = (struct usb_request *) req_handle;
 
-		if (req && req->complete) {
+		if ((ptr_usb_req) && (ptr_usb_req->complete)) {
 		switch (status) {
 		case -DWC_E_SHUTDOWN:
-			req->status = -ESHUTDOWN;
-			break;
-		case -DWC_E_RESTART:
-			req->status = -ECONNRESET;
+			ptr_usb_req->status = -ESHUTDOWN;
 			break;
 		case -DWC_E_INVALID:
-			req->status = -EINVAL;
-			break;
-		case -DWC_E_TIMEOUT:
-			req->status = -ETIMEDOUT;
+			ptr_usb_req->status = -EINVAL;
 			break;
 		default:
-			req->status = status;
+			ptr_usb_req->status = status;
 
 		}
 
-		req->actual = actual;
-		req->complete(ep_handle, req);
+		ptr_usb_req->actual = actual;
+		ptr_usb_req->complete(ep_handle, ptr_usb_req);
 	}
-
+	(void)pcd;
 	return 0;
 }
 
-static int _connect(dwc_otg_pcd_t * pcd, int speed) {
+static int32_t connect(dwc_otg_pcd_t const * pcd, int32_t speed) {
 	gadget_wrapper->gadget.speed = (enum usb_device_speed)speed;
+	(void)pcd;
 	return 0;
 }
 
-static int _disconnect(dwc_otg_pcd_t * pcd) {
-	if (gadget_wrapper->driver && gadget_wrapper->driver->disconnect) {
+#if(HSIC_FW_UNTESTED_FEATURE == ENABLED)
+static int32_t disconnect(dwc_otg_pcd_t const * pcd) {
+	if ((gadget_wrapper->driver) && (gadget_wrapper->driver->disconnect)) {
 		gadget_wrapper->driver->disconnect(&gadget_wrapper->gadget);
 	}
+	(void)pcd;
 	return 0;
 }
 
-static int _resume(dwc_otg_pcd_t * pcd) {
-	if (gadget_wrapper->driver && gadget_wrapper->driver->resume) {
+static int32_t resume(dwc_otg_pcd_t const * pcd) {
+	if ((gadget_wrapper->driver) && (gadget_wrapper->driver->resume)) {
 		gadget_wrapper->driver->resume(&gadget_wrapper->gadget);
 	}
-
+	(void)pcd;
 	return 0;
 }
+#endif
 
-static int _suspend(dwc_otg_pcd_t * pcd) {
-	if (gadget_wrapper->driver && gadget_wrapper->driver->suspend) {
+static int32_t suspend(dwc_otg_pcd_t const * pcd) {
+	if ((gadget_wrapper->driver) && (gadget_wrapper->driver->suspend)) {
 		gadget_wrapper->driver->suspend(&gadget_wrapper->gadget);
 	}
+	(void)pcd;
 	return 0;
 }
 
 /**
  * This function updates the otg values in the gadget structure.
  */
-static int _hnp_changed(dwc_otg_pcd_t * pcd) {
+static int32_t int_hnp_changed(dwc_otg_pcd_t const * pcd) {
 
-	if (!gadget_wrapper->gadget.is_otg)
-		return 0;
-
-	gadget_wrapper->gadget.b_hnp_enable = get_b_hnp_enable(pcd);
-	gadget_wrapper->gadget.a_hnp_support = get_a_hnp_support(pcd);
-	gadget_wrapper->gadget.a_alt_hnp_support = get_a_alt_hnp_support(pcd);
+	if (!gadget_wrapper->gadget.is_otg) {
+		;
+	}else {
+#if(HSIC_FW_UNTESTED_FEATURE == ENABLED)
+		gadget_wrapper->gadget.b_hnp_enable = get_b_hnp_enable(pcd);
+		gadget_wrapper->gadget.a_hnp_support = get_a_hnp_support(pcd);
+		gadget_wrapper->gadget.a_alt_hnp_support = get_a_alt_hnp_support(pcd);
+#endif
+	}
 	return 0;
 }
 
-static int _reset(dwc_otg_pcd_t * pcd) {
+static int32_t reset(dwc_otg_pcd_t const * pcd) {
+	(void)pcd;
 	return 0;
 }
-
-static const struct dwc_otg_pcd_function_ops fops = {
-
-    .complete = _complete,
-		.setup = _setup, 
-	  .disconnect = _disconnect,
-   	.connect = _connect,
-		.resume = _resume,
-   	.suspend = _suspend, 
-	  .hnp_changed = _hnp_changed,
-		.reset = _reset,
-
-		};
 
 /**
  * This function is the top level PCD interrupt handler.
  */
 void dwc_otg_pcd_irq(void *dev) {
-	dwc_otg_pcd_t *pcd = dev;
+	dwc_otg_pcd_t *str_ptr_pcd = dev;
 	int32_t retval = IRQ_NONE;
 
-	retval = dwc_otg_pcd_handle_intr(pcd);
+	retval = dwc_otg_pcd_handle_intr(str_ptr_pcd);
 	if (retval != 0) {
 		S3C2410X_CLEAR_EINTPEND();
 	}
@@ -874,7 +708,7 @@ void dwc_otg_pcd_irq(void *dev) {
  * @param d Pointer on gadget_wrapper.
  */
 void gadget_add_eps(struct gadget_wrapper *d) {
-	static const char *names[] = {
+	static const char_t *names[] = {
 
 	"ep0", "ep1in", "ep2in", "ep3in", "ep4in", "ep5in", "ep6in", "ep7in",
 			"ep8in", "ep9in", "ep10in", "ep11in", "ep12in", "ep13in", "ep14in",
@@ -882,9 +716,9 @@ void gadget_add_eps(struct gadget_wrapper *d) {
 			"ep6out", "ep7out", "ep8out", "ep9out", "ep10out", "ep11out",
 			"ep12out", "ep13out", "ep14out", "ep15out" };
 
-	int i;
-	struct usb_ep *ep;
-	signed char dev_endpoints;
+	uint32_t i;
+	struct usb_ep *str_usb_ep;
+	uint8_t uchar_dev_endpoints;
 
 	d->gadget.ep0 = &d->ep0;
 	d->gadget.speed = USB_SPEED_UNKNOWN;
@@ -893,49 +727,49 @@ void gadget_add_eps(struct gadget_wrapper *d) {
 	/**
 	 * Initialize the EP0 structure.
 	 */
-	ep = &d->ep0;
+	str_usb_ep = &d->ep0;
 
 	/* Init the usb_ep structure. */
-	ep->name = names[0];
-	ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
+	str_usb_ep->name = names[0];
+	str_usb_ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
 
 	/**
 	 * @todo NGS: Set the max packet size for EP
 	 */
-	ep->maxpacket = MAX_PACKET_SIZE;
-	dwc_otg_pcd_ep_enable(d->pcd, NULL, ep);
+	str_usb_ep->maxpacket = MAX_PACKET_SIZE;
+	dwc_otg_pcd_ep_enable(d->pcd, NULL, str_usb_ep);
 
 	/**
 	 * Initialize the EP structures.
 	 */
-	dev_endpoints = d->pcd->core_if->dev_if->num_in_eps;
+	uchar_dev_endpoints = d->pcd->core_if->dev_if->num_in_eps;
 
-	for (i = 0; i < dev_endpoints; i++) {
-		ep = &d->in_ep[i];
+	for (i = 0; i < uchar_dev_endpoints; i++) {
+		str_usb_ep = &d->in_ep[i];
 
 		/* Init the usb_ep structure. */
-		ep->name = names[d->pcd->in_ep[i].dwc_ep.num];
-		ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
+		str_usb_ep->name = names[d->pcd->in_ep[i].dwc_ep.num];
+		str_usb_ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
 
 		/**
 		 * Set the max packet size for the EP
 		 */
-		ep->maxpacket = MAX_PACKET_SIZE;
+		str_usb_ep->maxpacket = MAX_PACKET_SIZE;
 	}
 
-	dev_endpoints = d->pcd->core_if->dev_if->num_out_eps;
+	uchar_dev_endpoints = d->pcd->core_if->dev_if->num_out_eps;
 
-	for (i = 0; i < dev_endpoints; i++) {
-		ep = &d->out_ep[i];
+	for (i = 0; i < uchar_dev_endpoints; i++) {
+		str_usb_ep = &d->out_ep[i];
 
 		/* Init the usb_ep structure. */
-		ep->name = names[15 + d->pcd->out_ep[i].dwc_ep.num];
-		ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
+		str_usb_ep->name = names[15 + d->pcd->out_ep[i].dwc_ep.num];
+		str_usb_ep->ops = (struct usb_ep_ops *) &dwc_otg_pcd_ep_ops;
 
 		/**
 		 * Set the max packet size for the EP
 		 */
-		ep->maxpacket = MAX_PACKET_SIZE;
+		str_usb_ep->maxpacket = MAX_PACKET_SIZE;
 
 	}
 
@@ -948,25 +782,29 @@ void gadget_add_eps(struct gadget_wrapper *d) {
  * state.
  *
  */
-static struct gadget_wrapper *alloc_wrapper(struct lm_device *_dev)
+static struct gadget_wrapper *alloc_wrapper(struct lm_device const *_dev)
 {
-	static char pcd_name[] = "dwc_otg_pcd";
-	dwc_otg_device_t *otg_dev = lm_get_drvdata(_dev);
+	static char_t pcd_name[] = "dwc_otg_pcd";
+	dwc_otg_device_t *ptr_otg_dev = lm_get_drvdata(_dev);
+	static struct usb_gadget_ops dwc_otg_pcd_ops;
+#ifdef CONFIG_USB_DWC_OTG_LPM
+	dwc_otg_pcd_ops.lpm_support = test_lpm_enabled;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,6,0)	
+	dwc_otg_pcd_ops.besl_support = test_besl_enabled;
+	dwc_otg_pcd_ops.get_baseline_besl = get_param_baseline_besl;
+	dwc_otg_pcd_ops.get_deep_besl = get_param_deep_besl;
+#endif	
+#endif
 
 	struct gadget_wrapper *d;
 
 	d = DWC_ALLOC(sizeof(*d));
-	if (d == NULL) {
-		return NULL;
+	if (d != NULL) {
+		memset(d, 0, sizeof(*d));
+		d->gadget.name = pcd_name;
+		d->pcd = ptr_otg_dev->pcd;
+		d->gadget.ops = &dwc_otg_pcd_ops;
 	}
-
-	memset(d, 0, sizeof(*d));
-
-	d->gadget.name = pcd_name;
-	d->pcd = otg_dev->pcd;
-
-	d->gadget.ops = &dwc_otg_pcd_ops;
-
 	return d;
 }
 
@@ -974,45 +812,53 @@ static struct gadget_wrapper *alloc_wrapper(struct lm_device *_dev)
  * This function initialized the PCD portion of the driver.
  *
  */
-int pcd_init(struct lm_device *_dev) 
+int32_t pcd_init(struct lm_device const *_dev) 
 {
-	dwc_otg_device_t *otg_dev = lm_get_drvdata(_dev);
-	int retval = 0;
+	dwc_otg_device_t *ptr_otg_dev = lm_get_drvdata(_dev);
+	int32_t retval = 0;
+#if 1
+	static struct dwc_otg_pcd_function_ops str_fops;
+	str_fops.complete = complete;
+	str_fops.setup =  setup; 
+#if(HSIC_FW_UNTESTED_FEATURE == ENABLED)
+	str_fops.disconnect =  disconnect;
+    str_fops.resume =  resume;
+#endif
+	str_fops.connect = connect;
+	str_fops.suspend = suspend; 
+	str_fops.hnp_changed = int_hnp_changed;
+	str_fops.reset =  reset;
+	str_fops.sleep = NULL;
+	str_fops.cfi_setup = NULL;
+#endif
 
-	otg_dev->pcd = dwc_otg_pcd_init(otg_dev->core_if);
 
-	if (!otg_dev->pcd) {
-		return -ENOMEM;
+	ptr_otg_dev->pcd = dwc_otg_pcd_init(ptr_otg_dev->core_if);
+
+	if (!ptr_otg_dev->pcd) {
+		retval = -ENOMEM;
+	}else {
+		ptr_otg_dev->pcd->otg_dev = ptr_otg_dev;
+		/* Memory allocation to endpoing structure */
+		gadget_wrapper = alloc_wrapper(_dev);
+		/*
+		 * Initialize EP structures
+		 */
+		gadget_add_eps(gadget_wrapper);
+		/*
+		 * Setup interupt handler
+		 */
+		cb_array[1].handler = dwc_otg_pcd_irq;
+		cb_array[1].dev = ptr_otg_dev->pcd;
+
+		dwc_otg_pcd_start(gadget_wrapper->pcd, &str_fops); 
+		/*dwc_otg_pcd_start(gadget_wrapper->pcd, &fops);  */
 	}
-
-	otg_dev->pcd->otg_dev = otg_dev;
-
-	/* Memory allocation to endpoing structure */
-	gadget_wrapper = alloc_wrapper(_dev);
-
-	/*
-	 * Initialize EP structures
-	 */
-	gadget_add_eps(gadget_wrapper);
-	/*
-	 * Setup interupt handler
-	 */
-	cb_array[1].handler = dwc_otg_pcd_irq;
-	cb_array[1].dev = otg_dev->pcd;
-
-	dwc_otg_pcd_start(gadget_wrapper->pcd, &fops);
-
 	return retval;
 }
 
 
-/**
- * Cleanup the PCD.
- */
-void pcd_remove(struct lm_device *_dev)
-{
-	dwc_otg_device_t *otg_dev = lm_get_drvdata(_dev);
-}
+
 
 /**
  * This function registers a gadget driver with the PCD.
@@ -1025,28 +871,29 @@ void pcd_remove(struct lm_device *_dev)
  * @param driver The driver being registered
  * @param bind The bind function of gadget driver
  */
-int usb_gadget_probe_driver(struct usb_gadget_driver *driver,
-		int (*bind)(struct usb_gadget *)) {
-	int retval;
-
+int32_t usb_gadget_probe_driver(struct usb_gadget_driver *driver,
+		int32_t (*bind)(struct usb_gadget *)) {
+	int32_t retval;
+	int32_t return_value = 0;
+	
 	if (gadget_wrapper == 0) {
 		DBG_USB_Print(DBG_PCDV, "ENODEV\n");
-		return -ENODEV;
-	}
-	if (gadget_wrapper->driver != 0) {
+		return_value = -ENODEV;
+	}else if (gadget_wrapper->driver != 0) {
 		DBG_USB_Print(DBG_PCDV, "EBUSY (%p)\n", gadget_wrapper->driver);
-		return -EBUSY;
-	}
-	/* hook up the driver */
-	gadget_wrapper->driver = driver;
-	retval = bind(&gadget_wrapper->gadget);
+		return_value = -EBUSY;
+	}else {
+		/* hook up the driver */
+		gadget_wrapper->driver = driver;
+		retval = bind(&gadget_wrapper->gadget);
 
-	if (retval) {
-		gadget_wrapper->driver = 0;
-		gadget_wrapper->gadget.dev.driver = 0;
-		return retval;
+		if (retval != 0) {
+			gadget_wrapper->driver = 0;
+			gadget_wrapper->gadget.dev.driver = 0;
+			return_value = retval;
+		}
 	}
-	return 0;
+	return return_value;
 }
 
 /**
@@ -1054,297 +901,322 @@ int usb_gadget_probe_driver(struct usb_gadget_driver *driver,
  *
  * @param driver The driver being unregistered
  */
-int usb_gadget_unregister_driver(struct usb_gadget_driver *driver) {
+int32_t usb_gadget_unregister_driver(struct usb_gadget_driver const *driver) {
+	int32_t retval = 0;
 
 	if (gadget_wrapper == 0) {
 		DBG_USB_Print(DBG_USB, "%s Return(%d): s_pcd==0\n", __func__, -ENODEV);
-		return -ENODEV;
-	}
-	if (driver == 0 || driver != gadget_wrapper->driver) {
+		retval = -ENODEV;
+	}else if ((driver == 0) || (driver != gadget_wrapper->driver)) {
 		DBG_USB_Print(DBG_USB, "%s Return(%d): driver?\n", __func__, -EINVAL);
-		return -EINVAL;
+		retval = -EINVAL;
+	}else {
+		driver->unbind(&gadget_wrapper->gadget);
+		gadget_wrapper->driver = 0;
 	}
-
-	driver->unbind(&gadget_wrapper->gadget);
-	gadget_wrapper->driver = 0;
-
-	return 0;
+	return retval;
 }
+#if 1
+struct usb_gadget_driver neu_driver;
+void neu_driver_call (void) { 
+		neu_driver.max_speed = USB_SPEED_HIGH;
+		neu_driver.bind = neu_bind; 	   
+		neu_driver.unbind = neu_unbind;
+		neu_driver.setup = neu_setup; /* neu_setup should be called from gadget driver setup() */
+		neu_driver.disconnect = NULL; 
+		neu_driver.suspend = NULL; 
+		neu_driver.resume = NULL; 
+		neu_driver.reset = NULL; 
+		}
+#endif
 
-struct usb_gadget_driver neu_driver = { 
-		.max_speed = USB_SPEED_HIGH,
-		.bind = neu_bind, 	   
-		.unbind = neu_unbind,
-		.setup = neu_setup, // neu_setup should be called from gadget driver setup()
-		};
 
-
-int do_set_interface(struct neu_dev *neu, int altsetting) {	
-	int rc = 0;
-	int i;
-	const struct usb_endpoint_descriptor *d;
+int32_t do_set_interface(struct neu_dev *neu, int32_t altsetting) {	
+	int32_t rc = 0;
+	uint32_t i;
+	const struct usb_endpoint_descriptor *d = NULL;
 	struct neu_buffhd *bh; 
 
-	if (neu->running)
+	if (neu->running != 0)
 		DBG_USB_Print(DBG_USB,"reset interface\n");
 
 	
-	reset:
+	reset_intr:
 	/* Disable the endpoints */
-	if (neu->bulk_in5_enabled) {
+	if (neu->bulk_in5_enabled != 0) {
 		ep_disable(neu->bulk_in5);
 		neu->bulk_in5_enabled = 0;
 	}
-	if (neu->bulk_in6_enabled) {
+	if (neu->bulk_in6_enabled != 0) {
 		ep_disable(neu->bulk_in6);
 		neu->bulk_in6_enabled = 0;
 	}
 
-	if (neu->bulk_in7_enabled) {
+	if (neu->bulk_in7_enabled != 0) {
 		ep_disable(neu->bulk_in7);
 		neu->bulk_in7_enabled = 0;
 	}
 
-	if (neu->bulk_in8_enabled) {
+	if (neu->bulk_in8_enabled != 0) {
 		ep_disable(neu->bulk_in8);
 		neu->bulk_in8_enabled = 0;
 	}
 	
-	if (neu->bulk_out1_enabled) {
+	if (neu->bulk_out1_enabled != 0) {
 		ep_disable(neu->bulk_out1);
 		neu->bulk_out1_enabled = 0;
 	}
 
-	if (neu->bulk_out2_enabled) {
+	if (neu->bulk_out2_enabled != 0) {
 		ep_disable(neu->bulk_out2);
 		neu->bulk_out2_enabled = 0;
 	}
 
-	if (neu->bulk_out3_enabled) {
+	if (neu->bulk_out3_enabled != 0) {
 		ep_disable(neu->bulk_out3);
 		neu->bulk_out3_enabled = 0;
 	}
 
-	if (neu->bulk_out4_enabled) {
+	if (neu->bulk_out4_enabled != 0) {
 		ep_disable(neu->bulk_out4);
 		neu->bulk_out4_enabled = 0;
 	}
 	
 	neu->running = 0;
-	if (altsetting < 0 || rc != 0)
-		return rc;
+	if ((altsetting < 0) || (rc != 0)) { 
+		;
+	}else {
 
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_in5_desc;
-	if ((rc = ep_enable(neu->bulk_in5, d)) != 0)
-		goto reset;
-	neu->bulk_in5_enabled = 1;
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_in5_desc;
+		}
+		rc = ep_enable(neu->bulk_in5, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_in5_enabled = 1;
 
-	
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_in6_desc;
-	if ((rc = ep_enable(neu->bulk_in6, d)) != 0)
-		goto reset;
-	neu->bulk_in6_enabled = 1;
+		
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_in6_desc;
+		}
+		rc = ep_enable(neu->bulk_in6, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_in6_enabled = 1;
 
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_in7_desc;
-	if ((rc = ep_enable(neu->bulk_in7, d)) != 0)
-		goto reset;
-	neu->bulk_in7_enabled = 1;
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_in7_desc;
+		}
+		rc = ep_enable(neu->bulk_in7, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_in7_enabled = 1;
 
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_in8_desc;
-	if ((rc = ep_enable(neu->bulk_in8, d)) != 0)
-		goto reset;
-	neu->bulk_in8_enabled = 1;
-	
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_out1_desc;
-	if ((rc = ep_enable(neu->bulk_out1, d)) != 0)
-		goto reset;
-	neu->bulk_out1_enabled = 1;
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_in8_desc;
+		}
+		rc = ep_enable(neu->bulk_in8, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_in8_enabled = 1;
+		
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_out1_desc;
+		}
+		rc = ep_enable(neu->bulk_out1, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_out1_enabled = 1;
 
-	
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_out2_desc;
-	if ((rc = ep_enable(neu->bulk_out2, d)) != 0)
-		goto reset;
-	neu->bulk_out2_enabled = 1;
+		
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_out2_desc;
+		}
+		rc = ep_enable(neu->bulk_out2, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_out2_enabled = 1;
 
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_out3_desc;
-	if ((rc = ep_enable(neu->bulk_out3, d)) != 0)
-		goto reset;
-	neu->bulk_out3_enabled = 1;
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_out3_desc;
+		}
+		rc = ep_enable(neu->bulk_out3, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_out3_enabled = 1;
 
-	if (neu->gadget->speed == USB_SPEED_HIGH)
-		d = &neu_hs_bulk_out4_desc;
-	if ((rc = ep_enable(neu->bulk_out4, d)) != 0)
-		goto reset;
-	neu->bulk_out4_enabled = 1;
-	
-	neu->bulk_out_maxpacket = usb_endpoint_maxp(d);
+		if (neu->gadget->speed == USB_SPEED_HIGH) {
+			d = &neu_hs_bulk_out4_desc;
+		}
+		rc = ep_enable(neu->bulk_out4, d);
+		if (rc != 0) {
+			goto reset_intr;
+		}
+		neu->bulk_out4_enabled = 1;
+		
+		neu->bulk_out_maxpacket = usb_endpoint_maxp(d);
 
-	bh = &neu->buffhds[0];
-	bh->bi_req_num = 0;
-	for (i=0; i < IN_REQ_NUMBER; i++) 
-	{
-		bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in5, GFP_KERNEL);
-		bh->zinreq[i]->req_num = i;
-		bh->zinreq[i]->buf  = bh->buf;
-		bh->zinreq[i]->context = bh;
+		bh = &neu->buffhds[0];
+		bh->bi_req_num = 0;
+		for (i=0; i < IN_REQ_NUMBER; i++) 
+		{
+			bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in5, GFP_KERNEL);
+			bh->zinreq[i]->req_num = i;
+			bh->zinreq[i]->buf  = bh->buf;
+			bh->zinreq[i]->context = bh;
+			neu->running = 1;
+			bh->zinreq[i]->complete = (void (*)(const struct usb_ep *, struct usb_request *))bulk_in_complete;
+			bh->zinreq[i]->length = BH_BUF_SIZE;
+			DBG_USB_Print(DBG_USB,"zz: in1 req=%p\n",i, bh->zinreq[i]);
+		}
+		
+		bh = &neu->buffhds[1];
+		bh->bi_req_num = 0;
+		for (i=0; i < IN_REQ_NUMBER; i++) 
+		{
+			bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in6, GFP_KERNEL);
+			bh->zinreq[i]->req_num = i;
+			bh->zinreq[i]->buf  = bh->buf;
+			bh->zinreq[i]->context = bh;
+			neu->running = 1;
+			bh->zinreq[i]->complete =(void (*)(const struct usb_ep *, struct usb_request *)) bulk_in6_complete;
+			bh->zinreq[i]->length = BH_BUF_SIZE;
+			DBG_USB_Print(DBG_USB,"zz: in2 req=%p\n",i, bh->zinreq[i]);
+		}
+		
+		bh = &neu->buffhds[2];
+		bh->bi_req_num = 0;
+		for (i=0; i < IN_REQ_NUMBER; i++) 
+		{
+			bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in7, GFP_KERNEL);
+			bh->zinreq[i]->req_num = i;
+			bh->zinreq[i]->buf  = bh->buf;
+			bh->zinreq[i]->context = bh;
+			neu->running = 1;
+			bh->zinreq[i]->complete = (void (*)(const struct usb_ep *, struct usb_request *))bulk_in7_complete;
+			bh->zinreq[i]->length = BH_BUF_SIZE;
+			DBG_USB_Print(DBG_USB,"zz: in3 req=%p\n",i, bh->zinreq[i]);
+		}
+		
+
+		bh = &neu->buffhds[3];  /* GPTP */
+		bh->bi_req_num = 0;
+		for (i=0; i < IN_REQ_NUMBER; i++) 
+		{
+			bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in8, GFP_KERNEL);
+			bh->zinreq[i]->req_num = i;
+			/* bh->inreq->buf  = bh->buf;	 */	
+			bh->zinreq[i]->context = bh;
+			neu->running = 1;
+			bh->zinreq[i]->complete = (void (*)(const struct usb_ep *, struct usb_request *))bulk_in8_complete;
+			bh->zinreq[i]->length = BH_BUF_PTP_SIZE;
+			DBG_USB_Print(DBG_USB,"zz: in4 req=%p\n",i, bh->zinreq[i]);
+		}
+
+		bh = &neu->buffhds[4];
+		for (i=0; i < OUT_REQ_NUMBER; i++) 
+		{
+			bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
+			
+			bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out1, GFP_KERNEL);
+			bh->zoutreq[i]->context = bh;
+			bh->zoutreq[i]->complete = bulk_out0_complete;
+			bh->zoutreq[i]->length = BH_BUF_SIZE;
+			bh->zoutreq[i]->req_num = i;
+			bh->zoutreq[i]->buf  = bh->buf;
+			
+			DBG_USB_Print(DBG_USB,"zz: out1 buf%d=%p\n",i, bh->buf);
+			ep_queue(neu->bulk_out1, bh->zoutreq[i], 0);
+		}
 		neu->running = 1;
-		bh->zinreq[i]->complete = bulk_in_complete;
-		bh->zinreq[i]->length = BH_BUF_SIZE;
-		DBG_USB_Print(DBG_USB,"zz: in1 req=%p\n",i, bh->zinreq[i]);
-	}
-	
-	bh = &neu->buffhds[1];
-	bh->bi_req_num = 0;
-	for (i=0; i < IN_REQ_NUMBER; i++) 
-	{
-		bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in6, GFP_KERNEL);
-		bh->zinreq[i]->req_num = i;
-		bh->zinreq[i]->buf  = bh->buf;
-		bh->zinreq[i]->context = bh;
+
+		bh = &neu->buffhds[5];
+		for (i=0; i < OUT_REQ_NUMBER; i++) 
+		{
+			bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
+			
+			bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out2, GFP_KERNEL);
+			bh->zoutreq[i]->context = bh;
+			bh->zoutreq[i]->complete = bulk_out1_complete;
+			bh->zoutreq[i]->length = BH_BUF_SIZE;
+			bh->zoutreq[i]->req_num = i;
+			bh->zoutreq[i]->buf  = bh->buf;
+			
+			DBG_USB_Print(DBG_USB,"zz: out2 buf%d=%p\n",i, bh->buf);
+			ep_queue(neu->bulk_out2, bh->zoutreq[i], 0);
+		}
 		neu->running = 1;
-		bh->zinreq[i]->complete = bulk_in6_complete;
-		bh->zinreq[i]->length = BH_BUF_SIZE;
-		DBG_USB_Print(DBG_USB,"zz: in2 req=%p\n",i, bh->zinreq[i]);
-	}
-	
-	bh = &neu->buffhds[2];
-	bh->bi_req_num = 0;
-	for (i=0; i < IN_REQ_NUMBER; i++) 
-	{
-		bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in7, GFP_KERNEL);
-		bh->zinreq[i]->req_num = i;
-		bh->zinreq[i]->buf  = bh->buf;
-		bh->zinreq[i]->context = bh;
+		
+
+		bh = &neu->buffhds[6];
+		for (i=0; i < OUT_REQ_NUMBER; i++) 
+		{
+			bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
+			
+			bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out3, GFP_KERNEL);
+			bh->zoutreq[i]->context = bh;
+			bh->zoutreq[i]->complete = bulk_out2_complete;
+			bh->zoutreq[i]->length = BH_BUF_SIZE;
+			bh->zoutreq[i]->req_num = i;
+			bh->zoutreq[i]->buf  = bh->buf;
+			
+			DBG_USB_Print(DBG_USB,"zz: out3 buf%d=%p\n",i, bh->buf);
+			ep_queue(neu->bulk_out3, bh->zoutreq[i], 0);
+		}
 		neu->running = 1;
-		bh->zinreq[i]->complete = bulk_in7_complete;
-		bh->zinreq[i]->length = BH_BUF_SIZE;
-		DBG_USB_Print(DBG_USB,"zz: in3 req=%p\n",i, bh->zinreq[i]);
-	}
-	
 
-	bh = &neu->buffhds[3];  //GPTP
-	bh->bi_req_num = 0;
-	for (i=0; i < IN_REQ_NUMBER; i++) 
-	{
-		bh->zinreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_in8, GFP_KERNEL);
-		bh->zinreq[i]->req_num = i;
-		//bh->inreq->buf  = bh->buf;		
-		bh->zinreq[i]->context = bh;
+		bh = &neu->buffhds[7];
+		for (i=0; i < OUT_REQ_NUMBER; i++) 
+		{
+			bh->buf = DWC_ALLOC(BH_BUF_PTP_SIZE); 
+			
+			bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out4, GFP_KERNEL);
+			bh->zoutreq[i]->context = bh;
+			bh->zoutreq[i]->complete = bulk_out3_complete;
+			bh->zoutreq[i]->length = BH_BUF_PTP_SIZE;
+			bh->zoutreq[i]->req_num = i;
+			bh->zoutreq[i]->buf  = bh->buf;
+			
+			DBG_USB_Print(DBG_USB,"zz: out4 buf%d=%p\n",i, bh->buf);
+			ep_queue(neu->bulk_out4, bh->zoutreq[i], 0);
+		}
 		neu->running = 1;
-		bh->zinreq[i]->complete = bulk_in8_complete;
-		bh->zinreq[i]->length = BH_BUF_PTP_SIZE;
-		DBG_USB_Print(DBG_USB,"zz: in4 req=%p\n",i, bh->zinreq[i]);
 	}
-
-	bh = &neu->buffhds[4];
-	for (i=0; i < OUT_REQ_NUMBER; i++) 
-	{
-		bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
-		
-		bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out1, GFP_KERNEL);
-		bh->zoutreq[i]->context = bh;
-		bh->zoutreq[i]->complete = bulk_out0_complete;
-		bh->zoutreq[i]->length = BH_BUF_SIZE;
-		bh->zoutreq[i]->req_num = i;
-		bh->zoutreq[i]->buf  = bh->buf;
-		
-		DBG_USB_Print(DBG_USB,"zz: out1 buf%d=%p\n",i, bh->buf);
-		ep_queue(neu->bulk_out1, bh->zoutreq[i], 0);
-	}
-	neu->running = 1;
-
-	bh = &neu->buffhds[5];
-	for (i=0; i < OUT_REQ_NUMBER; i++) 
-	{
-		bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
-		
-		bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out2, GFP_KERNEL);
-		bh->zoutreq[i]->context = bh;
-		bh->zoutreq[i]->complete = bulk_out1_complete;
-		bh->zoutreq[i]->length = BH_BUF_SIZE;
-		bh->zoutreq[i]->req_num = i;
-		bh->zoutreq[i]->buf  = bh->buf;
-		
-		DBG_USB_Print(DBG_USB,"zz: out2 buf%d=%p\n",i, bh->buf);
-		ep_queue(neu->bulk_out2, bh->zoutreq[i], 0);
-	}
-	neu->running = 1;
-	
-
-	bh = &neu->buffhds[6];
-	for (i=0; i < OUT_REQ_NUMBER; i++) 
-	{
-		bh->buf = DWC_ALLOC(BH_BUF_SIZE); 
-		
-		bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out3, GFP_KERNEL);
-		bh->zoutreq[i]->context = bh;
-		bh->zoutreq[i]->complete = bulk_out2_complete;
-		bh->zoutreq[i]->length = BH_BUF_SIZE;
-		bh->zoutreq[i]->req_num = i;
-		bh->zoutreq[i]->buf  = bh->buf;
-		
-		DBG_USB_Print(DBG_USB,"zz: out3 buf%d=%p\n",i, bh->buf);
-		ep_queue(neu->bulk_out3, bh->zoutreq[i], 0);
-	}
-	neu->running = 1;
-
-	bh = &neu->buffhds[7];
-	for (i=0; i < OUT_REQ_NUMBER; i++) 
-	{
-		bh->buf = DWC_ALLOC(BH_BUF_PTP_SIZE); 
-		
-		bh->zoutreq[i] = dwc_otg_pcd_alloc_request(neu->bulk_out4, GFP_KERNEL);
-		bh->zoutreq[i]->context = bh;
-		bh->zoutreq[i]->complete = bulk_out3_complete;
-		bh->zoutreq[i]->length = BH_BUF_PTP_SIZE;
-		bh->zoutreq[i]->req_num = i;
-		bh->zoutreq[i]->buf  = bh->buf;
-		
-		DBG_USB_Print(DBG_USB,"zz: out4 buf%d=%p\n",i, bh->buf);
-		ep_queue(neu->bulk_out4, bh->zoutreq[i], 0);
-	}
-	neu->running = 1;
-	
 	return rc;
 }
 
-
-
-
-static int do_set_config(struct neu_dev *neu, uint8_t new_config) {
-	int rc = 0;
+static int32_t do_set_config(struct neu_dev *neu, uint8_t new_config) {
+	int32_t rc = 0;
 
 	rc = do_set_interface(neu, 0);
+	(void)new_config;
 	return rc;
 }
 
-
-static int neu_setup(struct usb_gadget* gadget, const struct usb_ctrlrequest *ctrl) {
-	struct usb_request *req = the_neu->ep0req; // TODO: how to get the ref struct usb_request
+static int32_t neu_setup(struct usb_gadget const * gadget, const struct usb_ctrlrequest *ctrl) {
+	struct usb_request *ptr_req = the_neu->ep0req; /* TODO: how to get the ref struct usb_request */
 		
 	struct neu_dev *neu = (struct neu_dev *) dev_get_drvdata(&gadget->dev);
 
-	req->length = 512;
+	ptr_req->length = 512;
 	do_set_config(neu, neu->new_config);
-	
+	(void)ctrl;
 	return 0;
 }
 
-
-
 static void neu_unbind(struct usb_gadget *gadget) {
 	struct neu_dev *neu = (struct neu_dev *) dev_get_drvdata(&gadget->dev);
-	int i, j;
+	
 
-	struct usb_request *req = neu->ep0req;
-
+	struct usb_request *ptr_req = neu->ep0req;
+	DBG_Test_Print(DBG_TEST, "%s \n", __func__);
 	DBG_USB_Print(DBG_USB,"unbind\n");
 
 	/* If the thread isn't already dead, tell it to exit now */
@@ -1353,133 +1225,145 @@ static void neu_unbind(struct usb_gadget *gadget) {
 		neu->state = NEU_STATE_TERMINATED;
 	}
 
-	/* Free the data buffers */
-	for (i = 4; i < 8; i++) {
-		for (j = 0; j < OUT_REQ_NUMBER; j++) {
-			DWC_FREE(neu->buffhds[i].zoutreq[j]->buf);
-		}
-	}
-
 	/* Free the request and buffer for endpoint 0 */
-	if (req) {
-		DWC_FREE(req->buf);
-		dwc_otg_pcd_free_request(neu->ep0, req);
+	if (ptr_req != 0) {
+		DWC_FREE(ptr_req->buf);
+		dwc_otg_pcd_free_request(neu->ep0, ptr_req);
 	}
 
 	dev_set_drvdata(&gadget->dev, NULL);
 }
 
-
-int neu_bind(struct usb_gadget *gadget) {
+int32_t neu_bind(struct usb_gadget *gadget) {
 	
 	struct neu_dev *neu = the_neu;
-	int  rc;
-	struct usb_request *req;
-	struct usb_ep *ep;
-
+	int32_t  rc = 0;
+	struct usb_request *str_usb_req;
+	struct usb_ep *str_usb_ep;
+	int32_t retval = 0;
+	int32_t flag = 0;
+	
 	neu->gadget = gadget;
 	dev_set_drvdata(&gadget->dev, neu);
 	neu->ep0 = gadget->ep0;
 	neu->ep0->driver_data = neu;
 
-	ep = &gadget_wrapper->in_ep[0];  
-	if(!ep)
-	   goto autoconf_fail;
-	
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_in5 = ep;
+	str_usb_ep = &gadget_wrapper->in_ep[0];  
+	if(!str_usb_ep) {
+	   flag = AUTOCONF_FAIL;
+	}else {
+		str_usb_ep->driver_data = neu; /* claim the endpoint */
+		neu->bulk_in5 = str_usb_ep;
 
-	ep = &gadget_wrapper->in_ep[1]; 
-	if(!ep)
-	   goto autoconf_fail;
-	
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_in6 = ep;
+		str_usb_ep = &gadget_wrapper->in_ep[1]; 
+		if(!str_usb_ep) {
+		   flag = AUTOCONF_FAIL;
+		}else {
+			str_usb_ep->driver_data = neu; /* claim the endpoint */
+			neu->bulk_in6 = str_usb_ep;
 
-	ep = &gadget_wrapper->in_ep[2];  
-	if(!ep)
-	   goto autoconf_fail;
+			str_usb_ep = &gadget_wrapper->in_ep[2];  
+			if(!str_usb_ep) {
+			   flag = AUTOCONF_FAIL;
+			}else {
+			
+				str_usb_ep->driver_data = neu; /* claim the endpoint */
+				neu->bulk_in7 = str_usb_ep;
 
-	
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_in7 = ep;
+				str_usb_ep = &gadget_wrapper->in_ep[3];  
+				if(!str_usb_ep) {
+				   flag = AUTOCONF_FAIL;
+				}else {
+					str_usb_ep->driver_data = neu; /* claim the endpoint */
+					neu->bulk_in8 = str_usb_ep;
 
-	ep = &gadget_wrapper->in_ep[3];  
-	if(!ep)
-	   goto autoconf_fail;
-	
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_in8 = ep;
+					str_usb_ep = &gadget_wrapper->out_ep[0]; 
+					if(!str_usb_ep) {
+						flag = AUTOCONF_FAIL;
+					}else {
 
-	ep = &gadget_wrapper->out_ep[0]; 
-	if(!ep)
-		goto autoconf_fail;
+						str_usb_ep->driver_data = neu; /* claim the endpoint */
+						neu->bulk_out1 = str_usb_ep;
 
+						str_usb_ep = &gadget_wrapper->out_ep[1]; 
+						if(!str_usb_ep){
+							flag = AUTOCONF_FAIL;
+						}else {
+							str_usb_ep->driver_data = neu; /* claim the endpoint */
+							neu->bulk_out2 = str_usb_ep;
 
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_out1 = ep;
+							str_usb_ep = &gadget_wrapper->out_ep[2]; 
+							if(!str_usb_ep) {
+								flag = AUTOCONF_FAIL;
+							}else {
+								str_usb_ep->driver_data = neu; /* claim the endpoint */
+								neu->bulk_out3 = str_usb_ep;
 
-	ep = &gadget_wrapper->out_ep[1]; 
-	if(!ep)
-		goto autoconf_fail;
-
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_out2 = ep;
-
-	ep = &gadget_wrapper->out_ep[2]; 
-	if(!ep)
-		goto autoconf_fail;
-
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_out3 = ep;
-
-	ep = &gadget_wrapper->out_ep[3]; 
-	if(!ep)
-		goto autoconf_fail;
-
-	ep->driver_data = neu; // claim the endpoint
-	neu->bulk_out4 = ep;
+								str_usb_ep = &gadget_wrapper->out_ep[3]; 
+								if(!str_usb_ep) {
+									flag = AUTOCONF_FAIL;
+								}else {
+									str_usb_ep->driver_data = neu; /* claim the endpoint */
+									neu->bulk_out4 = str_usb_ep;
 
 
-	/* Allocate the request and buffer for endpoint 0 */
-	neu->ep0req = req = dwc_otg_pcd_alloc_request(neu->ep0, GFP_KERNEL); 
-	if (!req)
-		goto out;
-	req->buf = DWC_ALLOC(EP0_BUFSIZE);
-	if (!req->buf)
-		goto out;
-	
+									/* Allocate the request and buffer for endpoint 0 */
+									neu->ep0req = str_usb_req = dwc_otg_pcd_alloc_request(neu->ep0, GFP_KERNEL); 
+									if (!str_usb_req) {
+										flag = OUT_NEU_BIND;
+									}else {
+										str_usb_req->buf = DWC_ALLOC(EP0_BUFSIZE);
+										if (!str_usb_req->buf) {
+											flag = OUT_NEU_BIND;
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 
-	return 0;
-
-	autoconf_fail:
-	DBG_Error_Print("unable to autoconfigure all endpoints\n");
-	rc = -ENOTSUPP;
-
-	out: neu->state = NEU_STATE_TERMINATED; 
-	neu_unbind(gadget);
-	return rc;
-	
+	switch (flag){
+		case AUTOCONF_FAIL:
+			DBG_Error_Print("unable to autoconfigure all endpoints\n");
+			rc = -ENOTSUPP;
+			neu->state = NEU_STATE_TERMINATED; 
+			neu_unbind(gadget);
+			retval = rc;
+			break;
+		case OUT_NEU_BIND:
+			neu->state = NEU_STATE_TERMINATED; 
+			neu_unbind(gadget);
+			retval = rc;
+			break;
+		default :
+			retval = 0;
+	}
+	return retval;
 }
 
-int neu_init(void) {
+int32_t neu_init(void) {
 
-	int rc;
-
+	int32_t rc;
+	int32_t retval = 0;
 	struct neu_dev *neu = NULL;
 
 	/*Allocate neu device structure*/
 	rc = sizeof *neu;
-	neu = DWC_ALLOC(rc);
-	if (!neu)
-		return -ENOMEM;
-
-	the_neu = neu;
-	rc = usb_gadget_probe_driver(&neu_driver, neu_driver.bind);
-	if (rc != 0)
-		DBG_Error_Print("usb_gadget_probe_driver EINVAL\n");
-
-	return rc;	
+	neu = DWC_ALLOC((uint32_t)rc);
+	if (!neu) {
+		retval = -ENOMEM;
+	}
+	else {
+		the_neu = neu;
+		rc = usb_gadget_probe_driver(&neu_driver, neu_driver.bind);
+		if (rc != 0) {
+			DBG_Error_Print("usb_gadget_probe_driver EINVAL\n");
+		}
+		retval = rc;
+	}
+	return retval;
 }
-
-

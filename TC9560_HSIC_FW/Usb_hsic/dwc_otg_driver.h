@@ -2,6 +2,7 @@
  * The MIT License (MIT)
  *
  * Copyright (c) 2016 Toshiba Corp.
+ * © 2018 Toshiba Electronic Devices & Storage Corporation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -23,9 +24,9 @@
  * ========================================================================= */
 
 /*! History:   
- *      18 July 2016 : 
+ *		18 July 2016 : 
  */
-
+ 
 /* ==========================================================================
  * $File: //dwh/usb_iip/dev/software/otg/linux/drivers/dwc_otg_driver.h $
  * $Revision: 1.5 $
@@ -62,6 +63,8 @@
 #ifndef __DWC_OTG_DRIVER_H__
 #define __DWC_OTG_DRIVER_H__
 
+#include "neu_os.h"
+
 #ifndef LM_INTERFACE
 #define LM_INTERFACE
 #endif
@@ -69,24 +72,22 @@
 /* Driver Error Codes */ 
 #define DEVERR				701
 #define ALLOCERR			702
-#define INVALOPERR		703
+#define INVALOPERR			703
 #define RESBSYERR			704
 
-static inline void *dev_get_drvdata(const struct device *dev)
+static void *dev_get_drvdata(const struct device * dev)
 {
-        return dev->driver_data;
+	return dev->driver_data;
 }
 
-static inline void dev_set_drvdata(struct device *dev, void *data)
+static void dev_set_drvdata(struct device *dev, void * data)
 {
-        dev->driver_data = data;
+	dev->driver_data = data;
 }
- 
 
 /* Refered from ARM lm.h file */
-#define lm_get_drvdata(lm)      dev_get_drvdata(&(lm)->dev)
-#define lm_set_drvdata(lm,d)    dev_set_drvdata(&(lm)->dev, d)
-
+#define lm_get_drvdata(lm)		dev_get_drvdata(& (lm)->dev)
+#define lm_set_drvdata(lm,d)	dev_set_drvdata(& (lm)->dev, d)
 
 	/** @file
  * This file contains the interface to the Linux driver.
@@ -109,21 +110,28 @@ typedef struct dwc_otg_device {
 	struct os_dependent os_dep;
 
 	/** Pointer to the core interface structure. */
-	dwc_otg_core_if_t *core_if;
+	dwc_otg_core_if_t * core_if;
 
 	/** Pointer to the PCD structure. */
-	struct dwc_otg_pcd *pcd;
+	struct dwc_otg_pcd * pcd;
 
 	/** Pointer to the HCD structure. */
-	struct dwc_otg_hcd *hcd;
+	struct dwc_otg_hcd * hcd;
 
 	/** Flag to indicate whether the common IRQ handler is installed. */
 	uint8_t common_irq_installed;
 
 } dwc_otg_device_t;
 
-extern int dwc_otg_driver_probe( struct lm_device *_dev ); 
+extern int32_t dwc_otg_driver_probe( struct lm_device * _dev ); 
+extern void (* global_isr_table[])(void);
 
+extern int32_t pcd_init(
+#ifdef LM_INTERFACE
+	struct lm_device const * _dev
+#endif
+	);
+ 
 /*We must clear S3C24XX_EINTPEND external interrupt register 
  * because after clearing in this register trigerred IRQ from 
  * H/W core in kernel interrupt can be occured again before OTG
@@ -131,12 +139,12 @@ extern int dwc_otg_driver_probe( struct lm_device *_dev );
  * timing latencies and Low Level IRQ Type.
  */
 #ifdef CONFIG_MACH_IPMATE
-#define  S3C2410X_CLEAR_EINTPEND()   \
+#define	 S3C2410X_CLEAR_EINTPEND()	\
 do { \
-	__raw_writel(1UL << 11,S3C24XX_EINTPEND); \
+	__raw_writel(1UL << 11, S3C24XX_EINTPEND); \
 } while (0)
 #else
-#define  S3C2410X_CLEAR_EINTPEND()   do { } while (0)
+#define	 S3C2410X_CLEAR_EINTPEND()	 do { } while (0)
 #endif
 
 #endif

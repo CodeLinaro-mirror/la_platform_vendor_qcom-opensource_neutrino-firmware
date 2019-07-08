@@ -1,6 +1,5 @@
-# TC9560_HSIC_FW
-Release Date: 18 July 2016
-release Version: 01.00.00
+Release Date: 05 April 2018
+Release Version: 1.2
 ===============================================================================
 
 Introduction:
@@ -16,8 +15,5 @@ Requirements:
 Procedures
 ==========
 1. Build the project using Keil IDE.
-2. Download it to Neutrino SRAM and run it.
+2. Download it to TC9560BXBG SRAM and run it.
 3. Open UART/Serial console with 115200 baud rate, 8data bits, 1stops bits no flow control.
-
-
-
