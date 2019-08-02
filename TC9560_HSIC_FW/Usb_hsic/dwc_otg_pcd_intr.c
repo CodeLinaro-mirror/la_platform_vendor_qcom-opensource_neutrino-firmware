@@ -79,8 +79,8 @@ uint8_t  neu_device_desc_1[] = {
     0x00,                       /* bDeviceProtocol */
     0x40,                       /* bMaxPacketSize0 */
 
-	0x30, 0x09,					 					/* idVendor (lsb first)*/
-	0x05, 0x17,					 					/* idProduct (lsb first)*/
+	0xC6, 0x04,					 					/* idVendor (lsb first)*/
+	0xAB, 0xB0,					 					/* idProduct (lsb first)*/
 	
     0x00, 0x01,                 /* bcdDevice (lsb first)*/
     0x00,                       /* iManufacturer        */
