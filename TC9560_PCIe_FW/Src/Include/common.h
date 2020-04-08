@@ -33,8 +33,9 @@
  
 #define DEF_DISABLED									0
 #define DEF_ENABLED										1
- 
-#define NTN_M3POR_4PCIE_ENABLE   			DEF_DISABLED  	/* DEF_DISABLED ==> Use hardware POR sequence */
+
+/* Change below to DEF_ENABLED to enable Wake-on-LAN (requires SW POR) */
+#define NTN_M3POR_4PCIE_ENABLE   			DEF_ENABLED  	 /* DEF_ENABLED to enable PCIE controller reset for suspend/resume */
 
 /* Disable INT_SRC_NBR_MAC_EVENTS (it is a lot of), as the PCIe may not like to have too many MSI */
 #define NTN_DISABLE_MAC_EVENTS_INT 		DEF_DISABLED
